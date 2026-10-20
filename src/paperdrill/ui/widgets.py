@@ -6,11 +6,20 @@
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Iterable, Sequence
 
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QFontMetrics,
+    QPainter,
+    QPen,
+    QTextLayout,
+    QTextOption,
+)
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
@@ -488,9 +497,17 @@ class OptionRow(QWidget):
     """自绘选项行：整行可点、支持判定后着色、支持键盘焦点。
 
     ``pressed`` 发出被点击的字母；``state`` 由页面根据判定结果设置。
+
+    文字排版由 :meth:`_text_layout` 统一产出：``heightForWidth`` 与 ``paintEvent``
+    用**同一个** ``QTextLayout``、同一个文字区宽度，所以"量出来的高度"永远等于
+    "画出来的高度"，长选项不会被裁掉半行（v1.3.4 修复）。
     """
 
     pressed = Signal(str)
+
+    BADGE_SIZE = 26          # 左端字母徽标直径
+    MARK_ROOM = 22           # 右端判定标记（对勾/叉）占位
+    _LAYOUT_SLACK = 1        # 抗布局取整：高度多留 1px，避免末行被裁 1px
 
     def __init__(self, letter: str, text: str, theme: Theme,
                  parent: "QWidget | None" = None) -> None:
@@ -501,9 +518,12 @@ class OptionRow(QWidget):
         self.state = "default"
         self.mark = ""
         self._hover = False
+        self._layout_cache: "tuple[tuple, QTextLayout, float] | None" = None
         self.setCursor(Qt.PointingHandCursor)
         self.setFocusPolicy(Qt.StrongFocus)
-        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
+        policy = QSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
+        policy.setHeightForWidth(True)       # 显式声明：本控件高度依赖宽度
+        self.setSizePolicy(policy)
         self.setAttribute(Qt.WA_Hover, True)
         self.setMinimumHeight(44)
 
@@ -522,17 +542,65 @@ class OptionRow(QWidget):
     def is_selectable(self) -> bool:
         return self.state in ("default", "selected")
 
+    def refresh(self, theme: "Theme | None" = None) -> None:
+        """主题/字号变化后重绘（清掉排版缓存，避免旧字体下的高度）。"""
+        if theme is not None:
+            self.theme = theme
+        self._layout_cache = None
+        self.update()
+
     # ------------------------------------------------------------ 尺寸
-    def _text_width(self) -> int:
-        pad = self.theme.space_lg * 2 + self.theme.space_lg + 26
-        return max(40, self.width() - pad)
+    def _text_insets(self) -> tuple[int, int]:
+        """文字区左右内缩（左：内边距+徽标+间距；右：内边距+标记占位）。"""
+        t = self.theme
+        left = t.space_lg + self.BADGE_SIZE + t.space_lg
+        right = t.space_lg + self.MARK_ROOM
+        return left, right
+
+    def text_area_width(self, width: "int | None" = None) -> int:
+        """正文可用的像素宽度；``paintEvent`` 与量高共用这一个口径。"""
+        total = int(self.width() if width is None else width)
+        left, right = self._text_insets()
+        # 绘制矩形为了描边清晰会向内收 0.5px（左右各 0.5），可用宽度相应少 1px
+        return max(1, total - 1 - left - right)
+
+    def _text_layout(self, width: "int | None" = None) -> "tuple[QTextLayout, float]":
+        """按文字区宽度排版，返回（布局, 文字总高）。
+
+        缓存以（宽度、字体、文本）为键：``heightForWidth`` 会被布局反复调用，
+        ``paintEvent`` 再取同一份布局，保证量高与绘制完全一致。
+        """
+        area = self.text_area_width(width)
+        key = (area, self.theme.font_size, self.text)
+        cache = self._layout_cache
+        if cache is not None and cache[0] == key:
+            return cache[1], cache[2]
+
+        font = self.theme.to_font(self.theme.font_size + 1)
+        layout = QTextLayout(self.text, font)
+        option = QTextOption()
+        option.setWrapMode(QTextOption.WrapAtWordBoundaryOrAnywhere)
+        layout.setTextOption(option)
+        layout.beginLayout()
+        y = 0.0
+        while True:
+            line = layout.createLine()
+            if not line.isValid():
+                break
+            line.setLineWidth(float(area))
+            line.setPosition(QPointF(0.0, y))
+            y += line.height()
+        layout.endLayout()
+        self._layout_cache = (key, layout, y)
+        return layout, y
+
+    def text_height(self, width: "int | None" = None) -> float:
+        """指定控件宽度下正文排版后的总高度（不含上下内边距）。"""
+        return self._text_layout(width)[1]
 
     def height_for_width(self, width: int) -> int:
-        pad = self.theme.space_lg * 2 + self.theme.space_lg + 26
-        inner = max(40, width - pad)
-        lines = wrap_lines(self.text, self.theme.to_font(self.theme.font_size + 1), inner)
-        line_h = QFontMetrics(self.theme.to_font(self.theme.font_size + 1)).height()
-        return max(self.minimumHeight(), len(lines) * line_h + self.theme.space_md * 2)
+        needed = self.text_height(width) + self.theme.space_md * 2
+        return max(self.minimumHeight(), int(math.ceil(needed)) + self._LAYOUT_SLACK)
 
     def sizeHint(self) -> QSize:
         return QSize(420, self.height_for_width(420))
@@ -631,7 +699,7 @@ class OptionRow(QWidget):
             painter.drawRoundedRect(rect.adjusted(2, 2, -2, -2), radius - 2, radius - 2)
 
         # 字母徽标
-        badge_size = 26
+        badge_size = self.BADGE_SIZE
         badge = QRectF(rect.left() + t.space_lg, rect.center().y() - badge_size / 2,
                        badge_size, badge_size)
         painter.setPen(Qt.NoPen)
@@ -641,13 +709,13 @@ class OptionRow(QWidget):
         painter.setFont(t.to_font(t.font_size_small, bold=True))
         painter.drawText(badge, Qt.AlignCenter, self.letter)
 
-        # 正文（按宽度折行）
-        text_rect = QRectF(badge.right() + t.space_lg, rect.top() + t.space_md,
-                           rect.width() - (badge.right() - rect.left()) - t.space_lg * 2 - 22,
-                           rect.height() - t.space_md * 2)
+        # 正文：与 heightForWidth 共用同一份 QTextLayout（同宽度、同字体、同折行规则），
+        # 避免"量高按宽一点算、绘制按窄一点算"导致长选项被裁掉半行。
+        layout, text_h = self._text_layout()
+        left_inset, _right_inset = self._text_insets()
+        top = rect.top() + max(float(t.space_md), (rect.height() - text_h) / 2.0)
         painter.setPen(QPen(text))
-        painter.setFont(t.to_font(t.font_size + 1))
-        painter.drawText(text_rect, Qt.AlignVCenter | Qt.AlignLeft | Qt.TextWordWrap, self.text)
+        layout.draw(painter, QPointF(rect.left() + left_inset, top))
 
         # 结果标记
         if self.mark in ("check", "cross") or self.state in ("correct", "wrong"):

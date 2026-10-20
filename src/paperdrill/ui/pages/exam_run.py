@@ -299,7 +299,6 @@ class ExamRunPage(QWidget):
     def apply_theme(self, theme: Theme) -> None:
         self.theme = theme
         for row in self.option_rows:
-            row.theme = theme
-            row.update()
+            row.refresh(theme)
         self.number_grid.refresh(theme)
         self.refresh(self.controller.state)

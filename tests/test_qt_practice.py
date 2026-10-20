@@ -251,6 +251,78 @@ class TestPracticePageRendering(QtTestCase):
             self.assertIn(token, text, f"快捷键长条缺少提示：{token}")
         self.assertIn("快捷键", page.shortcut_title.text())
 
+    # ---------------------------------------------------------------- 长选项裁切
+    def test_long_option_text_never_clipped(self):
+        """长选项折行后高度必须够（v1.3.4 回归：量高宽度 ≠ 绘制宽度会裁掉整行）。
+
+        旧实现量高按 ``宽 - 74``、绘制按 ``宽 - 97`` 折行，两者差 23px：
+        选项长度落在折行临界点时，量出 1 行、实际画 2 行，第二行被裁掉半截
+        （用户截图 "B 选项只剩半行"）。这里按不同窗口宽度逐行核对
+        "实际行高" 与 "按绘制宽度排版后的文字高度"。
+        """
+        from paperdrill.models import Question
+
+        question = Question(
+            qid="q-long-options", qtype=QType.SINGLE,
+            stem="对同一配合比混凝土，关于取样与试件留置的规定，下面说法错误的是（　）。",
+            options=[
+                "连续浇筑超过1000立方米时，每200立方米取样不得少于一次",
+                "每上1个台班制作一组100mm³试件，取样不得少于一",
+                "每上1个台班制作一组100mm³试件，取样不得少于一",
+                "每次取样应至少留置三组试件，其中一组应在标准养护条件下养护",
+            ],
+            answer_letters=["D"], analysis="", src_row=11)
+        ctrl = self.controller(questions=[question])
+        page = PracticePage(ctrl, self.page.theme)
+        self.addCleanup(page.deleteLater)
+        page.resize(900, 760)
+        page.show()
+        process_events()
+
+        for width in (520, 560, 640, 700, 760, 820, 900, 1000, 1180):
+            page.resize(width, 760)
+            process_events()
+            page.refresh(ctrl.state)
+            process_events()
+            self.assertEqual(len(page.option_rows), 4)
+            for row in page.option_rows:
+                need = row.text_height(row.width()) + page.theme.space_md * 2
+                # 布局分配时可能有 1px 取整误差，允许 1.5px；整行级别的裁切（≈20px）必被抓到
+                self.assertGreaterEqual(
+                    row.height() + 1.5, need,
+                    f"窗口宽 {width} 时选项 {row.letter} 行高 {row.height()}px "
+                    f"不足（需要 {need:.0f}px），文字会被裁切")
+
+    def test_option_height_responds_to_wrapping(self):
+        """选项行高度必须随折行行数变化（而不是永远取最小高度）。"""
+        from paperdrill.ui.widgets import OptionRow
+
+        one_line = OptionRow("A", "短选项", self.page.theme)
+        self.addCleanup(one_line.deleteLater)
+        many_lines = OptionRow(
+            "B", "很长很长的选项文字" * 6, self.page.theme)
+        self.addCleanup(many_lines.deleteLater)
+        one_line.resize(600, 100)
+        many_lines.resize(600, 100)
+        self.assertGreater(many_lines.text_height(600), one_line.text_height(600),
+                           "长选项的排版高度应大于单行选项")
+        self.assertGreaterEqual(many_lines.height_for_width(600),
+                                many_lines.text_height(600) + many_lines.theme.space_md * 2,
+                                "heightForWidth 必须容纳折行后的全部文字")
+
+    def test_option_text_area_width_matches_row_width(self):
+        """同一个控件宽度必须给出同一个文字区宽度（量高与绘制共用口径）。"""
+        from paperdrill.ui.widgets import OptionRow
+
+        row = OptionRow("A", "任意文字", self.page.theme)
+        self.addCleanup(row.deleteLater)
+        row.resize(640, 100)
+        self.assertEqual(row.text_area_width(), row.text_area_width(row.width()))
+        left, right = row._text_insets()
+        self.assertEqual(row.text_area_width(),
+                         row.width() - 1 - left - right,
+                         "文字区宽度应与绘制矩形扣除的内缩一致")
+
     # ---------------------------------------------------------------- 闪窗回归
     def test_refresh_does_not_leak_visible_top_level_widgets(self):
         """重绘时旧选项行不得变成"可见的顶层窗口"。

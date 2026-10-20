@@ -8,7 +8,7 @@
 
 - **交付形态**：Windows 单文件 exe（`dist/PaperDrill.exe`），免安装、免联网、可直接分享；
   另有可选的文件夹版打包开关（`build_exe.ps1 -Portable`，仅本地自用，**不随 Release 发布**），启动更快
-- **界面语言**：简体中文 ｜ **版本**：1.3.3 ｜ 单文件体积约 40 MB（Qt 运行库内含，v1.3.3 起由 98.8 MB 精简而来）
+- **界面语言**：简体中文 ｜ **版本**：1.3.4 ｜ 单文件体积约 40 MB（Qt 运行库内含，v1.3.3 起由 98.8 MB 精简而来）
 - **本版定位**：练习 + 模拟考试，**不含试卷导出**（导出正式试卷请用组卷版）
 - **新增能力（v1.3.x）**：
   - **现代 Qt 界面**：左侧主导航 + 顶栏统计 + 卡片式题面；选项整行可点、判定后正确项标绿、
@@ -28,6 +28,9 @@
     （98.8 MB → 39.6 MB）。窗口就绪实测：单文件 1.8–2.3 s（原 4.4–5.6 s）；
     需要更快时可自行打文件夹版（`-Portable`，本地自用，不随 Release 发布）
 - **缺陷修复**：
+  - v1.3.4 —— 长选项只显示半行：选项行量高按"控件宽 − 74px"折行、绘制按
+    "控件宽 − 97px"折行，两口径差 23px，临界处会丢掉整行。已改为量高与绘制共用
+    同一份 `QTextLayout` 与同一套内缩（详见 [选项裁切修复](docs/15-选项裁切修复.md)）
   - v1.3.0 —— 勾选「单选/多选打乱选项」等触发重绘的操作会让旧选项行短暂变成顶层窗口，
     表现为屏幕"闪一下小窗"；已改为先隐藏再摘除，并加入自检项 `no_popup_flash`
     （去掉修复后该自检与回归用例必红）
@@ -44,7 +47,7 @@
 | 配套版本 | 目录 | 用途 |
 |---|---|---|
 | 抽题匠 PaperForge v1.0.0 | `../PaperForge/` | 随机组卷、一轮覆盖、**导出 Word/HTML/TXT 试卷** |
-| **刷题匠 PaperDrill v1.3.3（本版）** | `./` | 实时练习、按题型练习、模拟考试、进度保留 |
+| **刷题匠 PaperDrill v1.3.4（本版）** | `./` | 实时练习、按题型练习、模拟考试、进度保留 |
 
 两版互不影响，可同时安装使用。
 
@@ -166,24 +169,20 @@ PaperDrill/
 - **写入安全**：临时文件 + `os.replace` 原子替换；进度文件损坏时以空进度启动；
 - **版本兼容**：v1.2.x 的进度与配置可直接被 v1.3.x 读取（新增字段缺省为空）。
 
-## 本版验证结果（v1.3.3 实测）
+## 本版验证结果（v1.3.4 实测）
 
 | 项 | 命令 / 方式 | 结果 |
 |---|---|---|
-| 2026-10 审计修复回归 | `pytest tests\test_audit_regressions.py -v` | **45 passed** |
-| 全量测试（分文件/分组） | 原 403 项 + 新增 45 项 | **448 passed** |
-| Qt 界面 + 新增回归 | `pytest tests\test_qt_controller.py tests\test_position_memory.py tests\test_qt_practice.py tests\test_qt_navigator.py tests\test_qt_icon.py tests\test_qt_shortcuts.py tests\test_qt_theme.py tests\test_qt_exam.py tests\test_qt_dialogs.py -v` | **199 passed** |
-| 领域层回归 | `pytest tests\test_paperdrill.py::TestPracticeSession ::TestProgressStore ::TestBuildItem tests\test_review_fixes.py tests\test_import_layouts.py tests\test_word_pdf_import.py -v` | **129 passed** |
-| Qt 无头自检测试 | `pytest tests\test_qt_selftest.py -v` | **11 passed**（完整闭环 ok=true） |
-| tkinter 模式切换回归 | `pytest tests\test_paperdrill.py::TestRedoAnsweredQuestions -v` | **9 passed** |
+| 全量测试 | `python -m unittest discover -s tests` | **451 passed**（1 项按环境跳过） |
+| Qt 练习页回归 | `pytest tests\test_qt_practice.py -v` | **27 passed**（含 3 项选项裁切回归） |
+| 选项裁切复现/修复对照 | `tools\probe_option_text_clip.py --sweep`（320–900px 逐 5px 量高 vs 绘制） | 旧实现 **23 个宽度丢整行** → 修复后 **0** |
 | 代码检查 | `python -m ruff check src tools tests` | **All checks passed** |
 | Qt 无头自检 | `python -m paperdrill --qt-selftest --bank fixtures\样例题库.xlsx` | **ok=true，stage=done** |
-| 产物冒烟 | `dist\PaperDrill.exe --qt-selftest …` | **exit=0，ok=True**，窗口标题 v1.3.3 |
-| 产物版本 | exe 文件属性 | **1.3.3.0**（与界面、README 一致） |
-| **启动耗时** | 真实窗口就绪（两轮共 6 次，中位数） | **单文件 1.8–2.3 s（原 4.4–5.6 s）｜本地文件夹版 1.0–1.3 s** |
-| 产物 CLI | `dist\PaperDrill.exe --bank … --stats-only` | **exit=0，正确解析 52 题** |
-| 真实题库验收 | 308 题题库：第 50 题 → 随机 → 顺序、范围往返、错题重练（空）往返、只练未做往返、重开软件 | **全部回到原题/原位** |
-| 外观验收 | 离屏渲染 + 真实窗口实拍（浅色 / 深色 / 1024×700 / 空态 / 第 50 题跳转） | 导览 5 列、当前格高亮、内部滚动、按钮在题卡底部、底栏通栏均正常 |
+| 产物冒烟 | `dist\PaperDrill.exe --qt-selftest …` | **exit=0，ok=True**，窗口标题 v1.3.4 |
+| 产物版本 | exe 文件属性 | **1.3.4.0**（与界面、README 一致） |
+| **启动耗时** | 真实窗口就绪（v1.3.3 基线；本版未改启动路径） | 单文件 1.8–2.3 s｜本地文件夹版 1.0–1.3 s |
+| 真实题库验收 | 308 题题库：第 50 题 → 随机 → 顺序、范围往返、错题重练（空）往返、只练未做往返、重开软件 | **全部回到原题/原位**（v1.3.3 实测，逻辑未变） |
+| 外观验收 | 离屏渲染 + 真实窗口实拍（浅色 / 深色 / 1024×700 / 长选项窄窗） | 选项整行完整显示，无半行裁切 |
 
 四项改动的设计、数据结构与兼容性说明见
 [练习位置记忆与练习页布局改造](docs/11-练习位置记忆与练习页布局改造.md)；

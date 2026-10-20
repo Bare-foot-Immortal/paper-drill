@@ -478,8 +478,7 @@ class PracticePage(QWidget):
     def apply_theme(self, theme: Theme) -> None:
         self.theme = theme
         for row in self.option_rows:
-            row.theme = theme
-            row.update()
+            row.refresh(theme)
         self.ring.refresh(theme)
         self.empty_state.refresh(theme)
         for pill in (self.pill_right, self.pill_wrong, self.pill_book):
