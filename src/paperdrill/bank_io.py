@@ -100,7 +100,8 @@ class BankLoadResult:
 
 
 # ---------------------------------------------------------------- 行数据读取
-def _read_xlsx(path: Path) -> tuple[str, list[list[str]]]:
+def _read_xlsx_sheets(path: Path) -> list[tuple[str, list[list[str]]]]:
+    """读出工作簿里的全部工作表（保持工作簿顺序），并统一单元格文本。"""
     from openpyxl import load_workbook
 
     wb = load_workbook(path, data_only=True, read_only=True)
@@ -110,39 +111,47 @@ def _read_xlsx(path: Path) -> tuple[str, list[list[str]]]:
     except Exception:
         raw_wb = None
     try:
-        candidates: list[tuple[int, int, int, str, list[list[str]]]] = []
-        for order, ws in enumerate(wb.worksheets):
+        sheets: list[tuple[str, list[list[str]]]] = []
+        for ws in wb.worksheets:
             rows: list[list[str]] = []
             for row in ws.iter_rows(values_only=True):
                 rows.append([normalize_display(c) for c in row])
             if not rows:
                 continue
-            header_idx, _, _ = _detect_header(rows)
-            # 优先级：能识别列头 > 行数多 > 工作表靠前
-            candidates.append((1 if header_idx >= 0 else 0, len(rows), -order, ws.title, rows))
-        if not candidates:
-            return "", []
-        best = max(candidates, key=lambda t: (t[0], t[1], t[2]))
-        title, rows = best[3], best[4]
-        # 公式单元格若没有缓存值，data_only=True 读出来是 None；标记出来，
-        # 让"答案为空"变成可操作的提示（审计 R24）。
-        if raw_wb is not None and title in raw_wb.sheetnames:
-            raw_rows = list(raw_wb[title].iter_rows(values_only=True))
-            for r, row in enumerate(rows):
-                if r >= len(raw_rows):
-                    break
-                raw_row = raw_rows[r]
-                for c, value in enumerate(row):
-                    if value or c >= len(raw_row):
-                        continue
-                    raw_value = raw_row[c]
-                    if isinstance(raw_value, str) and raw_value.startswith("="):
-                        row[c] = f"[公式无缓存值] {raw_value}"
-        return title, rows
+            # 公式单元格若没有缓存值，data_only=True 读出来是 None；标记出来，
+            # 让"答案为空"变成可操作的提示（审计 R24）。合并多表时每张表都要标记。
+            if raw_wb is not None and ws.title in raw_wb.sheetnames:
+                raw_rows = list(raw_wb[ws.title].iter_rows(values_only=True))
+                for r, row in enumerate(rows):
+                    if r >= len(raw_rows):
+                        break
+                    raw_row = raw_rows[r]
+                    for c, value in enumerate(row):
+                        if value or c >= len(raw_row):
+                            continue
+                        raw_value = raw_row[c]
+                        if isinstance(raw_value, str) and raw_value.startswith("="):
+                            row[c] = f"[公式无缓存值] {raw_value}"
+            sheets.append((ws.title, rows))
+        return sheets
     finally:
         wb.close()
         if raw_wb is not None:
             raw_wb.close()
+
+
+def _read_xlsx(path: Path) -> tuple[str, list[list[str]]]:
+    """读取最适合作为题库的单张工作表（兼容旧的内部调用）。"""
+    sheets = _read_xlsx_sheets(path)
+    if not sheets:
+        return "", []
+    candidates: list[tuple[int, int, int, str, list[list[str]]]] = []
+    for order, (title, rows) in enumerate(sheets):
+        header_idx, _, _ = _detect_header(rows)
+        # 优先级：能识别列头 > 行数多 > 工作表靠前
+        candidates.append((1 if header_idx >= 0 else 0, len(rows), -order, title, rows))
+    best = max(candidates, key=lambda t: (t[0], t[1], t[2]))
+    return best[3], best[4]
 
 
 def _decode(data: bytes) -> str:
@@ -1487,6 +1496,68 @@ def _best_of_tables(tables: Sequence[list[list[str]]]) -> tuple[list[Question], 
     return best if best is not None else ([], [], [], {})
 
 
+def _load_xlsx_bank(path: Path) -> tuple[str, list[Question], list[BankIssue], list[str], dict]:
+    """解析 Excel 工作簿：合并所有能出题的工作表。
+
+    一个工作簿里常按题型分成多张工作表（单选 / 多选 / 判断）。旧实现只挑一张
+    「最像题库」的表，其余工作表的题目被静默漏掉。现在：
+    * 有题目产出的工作表全部合并（按工作簿顺序）；
+    * 说明页、空白页等解析不出题目的表不参与合并；
+    * 已识别列头但整表没有有效题目的表，其坏行原因并入结果（标明所属工作表）；
+    * 一张表都出不了题时，沿用旧的「最佳单表」逻辑，保留原始报错信息。
+    """
+    sheets = _read_xlsx_sheets(path)
+    if not sheets:
+        return "", [], [], [], {}
+
+    records: list[tuple[str, list[Question], list[BankIssue], list[str], dict]] = []
+    for title, rows in sheets:
+        try:
+            qs, issues, header, cmap = rows_to_questions(rows)
+        except ValueError:
+            continue
+        records.append((title, qs, issues, header, cmap))
+
+    valid = [rec for rec in records if rec[1]]
+    if not valid:
+        candidates: list[tuple[int, int, int, str, list[list[str]]]] = []
+        for order, (title, rows) in enumerate(sheets):
+            header_idx, _, _ = _detect_header(rows)
+            candidates.append((1 if header_idx >= 0 else 0, len(rows), -order, title, rows))
+        best = max(candidates, key=lambda t: (t[0], t[1], t[2]))
+        title, rows = best[3], best[4]
+        qs, issues, header, cmap = rows_to_questions(rows)
+        return title, qs, issues, header, cmap
+
+    selected = [rec for rec in records if rec[1] or (rec[2] and "header_row" in rec[4])]
+    multi = len(selected) > 1
+    merged_questions: list[Question] = []
+    merged_issues: list[BankIssue] = []
+    warnings: list[str] = []
+    for title, qs, issues, _header, cmap in selected:
+        merged_questions.extend(qs)
+        prefix = f"工作表「{title}」：" if multi else ""
+        for issue in issues:
+            merged_issues.append(BankIssue(issue.row, prefix + issue.reason, issue.raw) if prefix else issue)
+        for warning in (cmap or {}).get("warnings", []) or []:
+            warnings.append(prefix + str(warning))
+
+    # 每张表的题号都从 0001 起；合并后按题型连续重编，避免同题型拆在多张表时 qid 冲突。
+    counters: dict[str, int] = {}
+    for q in merged_questions:
+        key = q.qtype.key
+        counters[key] = counters.get(key, 0) + 1
+        q.qid = f"{key}-{counters[key]:04d}"
+
+    _, _, _, first_header, first_cmap = valid[0]
+    out_cmap = dict(first_cmap or {})
+    out_cmap.pop("warnings", None)
+    if warnings:
+        out_cmap["warnings"] = warnings
+    merged_sheet = "、".join(rec[0] for rec in valid)
+    return merged_sheet, merged_questions, merged_issues, first_header, out_cmap
+
+
 def load_bank(path: str | Path) -> BankLoadResult:
     """从文件加载题库。"""
     p = Path(path)
@@ -1510,8 +1581,7 @@ def load_bank(path: str | Path) -> BankLoadResult:
     extra_warnings: list[str] = []
 
     if suffix in (".xlsx", ".xlsm"):
-        sheet, rows = _read_xlsx(p)
-        questions, issues, header, cmap = rows_to_questions(rows)
+        sheet, questions, issues, header, cmap = _load_xlsx_bank(p)
     elif suffix == ".json":
         rows = _read_json(p)
         questions, issues, header, cmap = rows_to_questions(rows)

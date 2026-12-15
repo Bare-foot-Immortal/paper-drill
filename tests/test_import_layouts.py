@@ -108,6 +108,60 @@ class TestHeaderPosition(LayoutCase):
         self.assertEqual(len(res.issues), 0)
 
 
+# ================================================================ 多工作表合并
+class TestMultiSheetWorkbook(LayoutCase):
+    """一个工作簿里按题型拆成多张工作表：每张表的题目都要导入。"""
+
+    def test_merges_all_question_sheets(self):
+        path = self.xlsx("merge_types", [HEADER, DATA[0]], sheets={
+            "多选题": [HEADER, DATA[1]],
+            "判断题": [HEADER, DATA[2]],
+        })
+        res = self.assert_ok(path, count=3, header_row=1, kinds="judge,multiple,single")
+        self.assertEqual(res.sheet, "题库、多选题、判断题")
+        self.assertEqual([q.qtype for q in res.questions],
+                         [QType.SINGLE, QType.MULTIPLE, QType.JUDGE])
+        self.assertEqual([q.qid for q in res.questions],
+                         ["single-0001", "multiple-0001", "judge-0001"])
+
+    def test_same_type_split_across_sheets_gets_unique_ids(self):
+        extra = ["单选题", "题目四是什么？", "甲", "乙", "丙", "丁", "解析四", "C"]
+        path = self.xlsx("merge_same_type", [HEADER, DATA[0]], sheets={
+            "单选题续": [HEADER, extra],
+        })
+        res = self.assert_ok(path, count=2, header_row=1, kinds="single")
+        self.assertEqual([q.stem[:3] for q in res.questions], ["题目一", "题目四"])
+        self.assertEqual([q.qid for q in res.questions], ["single-0001", "single-0002"])
+
+    def test_instruction_sheets_do_not_block_merging(self):
+        path = self.xlsx("merge_with_intro", [["使用说明"], ["1. 本表仅作说明"]], sheets={
+            "单选题": [HEADER, DATA[0]],
+            "多选题": [HEADER, DATA[1]],
+        })
+        res = self.assert_ok(path, count=2, header_row=1, kinds="multiple,single")
+        self.assertEqual(res.sheet, "单选题、多选题")
+
+    def test_bad_rows_in_another_sheet_are_reported_with_sheet_name(self):
+        path = self.xlsx("merge_bad_sheet", [HEADER, DATA[0]], sheets={
+            "第二张表": [HEADER, ["填空题", "坏题？", "甲", "乙", "丙", "丁", "", "A"]],
+        })
+        res = self.load(path)
+        self.assertEqual(len(res.questions), 1)
+        self.assertEqual(len(res.issues), 1)
+        self.assertIn("工作表「第二张表」", str(res.issues[0]))
+        self.assertIn("题型无法识别", str(res.issues[0]))
+
+    def test_formula_without_cache_marked_in_every_sheet(self):
+        path = self.xlsx("merge_formula", [HEADER, DATA[0]], sheets={
+            "公式表": [HEADER, ["单选题", "公式题？", "甲", "乙", "丙", "丁", "", "=1+1"]],
+        })
+        res = self.load(path)
+        self.assertEqual(len(res.questions), 1)
+        self.assertEqual(len(res.issues), 1)
+        self.assertIn("工作表「公式表」", str(res.issues[0]))
+        self.assertIn("公式", str(res.issues[0]))
+
+
 # ================================================================ 列顺序
 class TestColumnOrder(LayoutCase):
     def test_reordered_columns(self):

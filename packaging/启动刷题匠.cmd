@@ -1,5 +1,5 @@
 @echo off
-rem  PaperDrill fallback launcher (v1.3.8)
+rem  PaperDrill fallback launcher (v1.3.9)
 rem  Use this only if the app must stay in a user folder such as Desktop.
 rem  Some security policies only trust programs in standard install locations
 rem  (System32 / Program Files / %LOCALAPPDATA%) and block others from writing

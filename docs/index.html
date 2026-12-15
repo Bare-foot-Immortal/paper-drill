@@ -48,7 +48,7 @@
 <div class="wrap">
   <header>
     <h1>刷题匠 PaperDrill</h1>
-    <div class="tag">题库刷题练习 + 模拟考试桌面工具 ｜ 版本 v1.3.8 ｜ Windows 单文件程序，免安装、免联网</div>
+    <div class="tag">题库刷题练习 + 模拟考试桌面工具 ｜ 版本 v1.3.9 ｜ Windows 单文件程序，免安装、免联网</div>
     <div>
       <span class="badge">Python + Qt (PySide6)</span>
       <span class="badge">MIT License</span>
@@ -106,6 +106,10 @@
   <p class="tag">v1.3.7：卡片里的「答对 / 答错 / 错题」三个统计胶囊也改为同一口径——重新开始后立刻变成
     <code>0 / 0 / 0</code>，本轮每答一题再累加，「错题」只算本轮作答过且仍在错题本中的题；
     错题本与顶部「已练 / 正确率」仍是历史累计。</p>
+  <p class="tag">v1.3.9：Excel 多工作表题库全部导入——同一工作簿里按题型分成多张工作表时自动合并
+    （如单选 240 + 多选 120 + 判断 240 = 600 题），不再只读第一张表；同题型拆表题号连续唯一，
+    坏行提示写明所属工作表。详见
+    <a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/22-多工作表Excel题库合并导入.md">文档 22</a>。</p>
   <p class="tag">v1.3.8：Word 题库导入不再丢题——判断题答案写成 <code>A（正确）</code> /
     <code>B（错误）</code> 时按括号里的文字判定；选择题答案含没有对应选项的字母时只忽略该字母并给出
     「已自动修正」提示（如 <code>ACDE</code> 只有 A–D 四个选项时按 <code>ACD</code> 收录），
@@ -178,6 +182,7 @@ powershell -ExecutionPolicy Bypass -File build_exe.ps1
 <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/19-本范围进度按本轮刷新.md">缺陷分析：重新开始本轮后「本范围进度」按本轮刷新（v1.3.6）</a></li>
 <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/20-重新开始本轮后统计胶囊按本轮清零.md">缺陷分析：重新开始本轮后「答对 / 答错 / 错题」胶囊按本轮清零（v1.3.7）</a></li>
 <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/21-Word导入判断题答案与超范围答案字母.md">缺陷分析：Word 导入判断题答案与超范围答案字母（v1.3.8）</a></li>
+<li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/22-多工作表Excel题库合并导入.md">缺陷分析：Excel 多工作表题库合并导入（v1.3.9）</a></li>
   </ul>
 
   <footer>

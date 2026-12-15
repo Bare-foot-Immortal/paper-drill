@@ -1,4 +1,4 @@
-刷题匠 PaperDrill v1.3.8 —— 启动说明
+刷题匠 PaperDrill v1.3.9 —— 启动说明
 
 一、推荐启动方式
     双击桌面「刷题匠 PaperDrill」快捷方式（程序安装在
