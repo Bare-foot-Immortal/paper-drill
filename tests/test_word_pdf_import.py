@@ -168,6 +168,85 @@ class TestTextParser(unittest.TestCase):
         self.assertFalse(qs[1].judge_answer)
         self.assertTrue(qs[2].judge_answer)
 
+    def test_judge_answer_letter_with_word(self):
+        """判断题答案写成「A（正确）」「B（错误）」时按括号里的文字判定。"""
+        qs, issues, _ = parse([
+            "三、判断题",
+            "1．题目一。",
+            "A．正确\tB．错误",
+            "【答案】A（正确）",
+            "2．题目二。",
+            "A．正确\tB．错误",
+            "【答案】B（错误）",
+        ])
+        self.assertEqual(issues, [])
+        self.assertEqual(len(qs), 2)
+        for q in qs:
+            self.assertIs(q.qtype, QType.JUDGE)
+            self.assertEqual(q.options, [], "判断题不设选项")
+        self.assertTrue(qs[0].judge_answer)
+        self.assertFalse(qs[1].judge_answer)
+
+    def test_judge_answer_word_wins_over_letter(self):
+        """字母与括号文字不一致时以文字为准（「A（错误）」= 错误）。"""
+        qs, issues, _ = parse([
+            "三、判断题",
+            "1．这是一道判断题。",
+            "A．正确\tB．错误",
+            "【答案】A（错误）",
+        ])
+        self.assertEqual(issues, [])
+        self.assertEqual(len(qs), 1)
+        self.assertFalse(qs[0].judge_answer)
+
+    def test_judge_answer_letter_follows_option_text(self):
+        """判断题选项写成「错误;正确」时，字母答案必须按选项文本还原（与表格路径一致）。"""
+        qs, issues, _ = parse([
+            "三、判断题",
+            "1．题目一。",
+            "A．错误\tB．正确",
+            "【答案】B",
+            "2．题目二。",
+            "A．错误\tB．正确",
+            "【答案】A",
+        ])
+        self.assertEqual(issues, [])
+        self.assertEqual(len(qs), 2)
+        self.assertTrue(qs[0].judge_answer, "选项 B=正确 应判为正确")
+        self.assertFalse(qs[1].judge_answer, "选项 A=错误 应判为错误")
+
+    def test_answer_letter_beyond_options_is_trimmed(self):
+        """4 个选项却标注 ACDE（选项被合并）：忽略 E 并记警告，不丢整题。"""
+        qs, issues, meta = parse([
+            "二、多项选择题",
+            "1．题目一。",
+            "A．选项甲\tB．选项乙",
+            "C．选项丙\tD．选项丁、选项戊",
+            "【答案】ACDE",
+            "2．题目二。",
+            "A．选项甲\tB．选项乙",
+            "C．选项丙\tD．选项丁",
+            "【答案】ABD",
+        ])
+        self.assertEqual(issues, [])
+        self.assertEqual(len(qs), 2)
+        self.assertEqual(qs[0].answer_letters, ["A", "C", "D"])
+        self.assertEqual(qs[1].answer_letters, ["A", "B", "D"])
+        self.assertTrue(any("E" in w for w in meta["warnings"]),
+                        f"应记录被忽略的答案字母：{meta['warnings']}")
+
+    def test_answer_only_invalid_letter_still_fails(self):
+        """答案字母全部没有对应选项时仍按坏行报错（不能猜出一个答案）。"""
+        qs, issues, _ = parse([
+            "二、多项选择题",
+            "1．这是一道多选题。",
+            "A．甲\tB．乙",
+            "C．丙\tD．丁",
+            "【答案】EF",
+        ])
+        self.assertEqual(qs, [])
+        self.assertEqual(len(issues), 1)
+
     def test_empty_bracket_is_not_answer(self):
         """空括号 `（  ）` 是作答位、不是答案 → 应报“未找到答案”。"""
         qs, issues, _ = parse([

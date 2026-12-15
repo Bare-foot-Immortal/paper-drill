@@ -323,5 +323,37 @@ class TestSingleColumnOptionLayout(LayoutCase):
         self.assertIn("(____)", res.questions[0].stem)
 
 
+# ================================================================ 判断题答案 / 超范围答案字母
+class TestAnswerTokenTolerance(LayoutCase):
+    """真实题库里不规范的答案写法不能被整题丢弃。"""
+
+    def test_judge_answer_letter_with_word(self):
+        """判断题答案写成「A（正确）」「B（错误）」（Word 版题库常见）→ 按文字判定。"""
+        rows = [HEADER,
+                ["判断题", "题目一。", "", "", "", "", "", "A（正确）"],
+                ["判断题", "题目二。", "", "", "", "", "", "B（错误）"]]
+        res = self.assert_ok(self.xlsx("judgeword", rows), count=2, kinds="judge")
+        self.assertTrue(res.questions[0].judge_answer)
+        self.assertFalse(res.questions[1].judge_answer)
+
+    def test_out_of_range_answer_letter_is_trimmed(self):
+        """4 个选项却标注 ACDE（选项被合并）→ 忽略 E 并记警告，仍收录该题。"""
+        rows = [HEADER,
+                ["多选题", "题目一。", "选项甲", "选项乙", "选项丙", "选项丁、选项戊",
+                 "", "ACDE"]]
+        res = self.assert_ok(self.xlsx("trimletter", rows), count=1, kinds="multiple")
+        self.assertEqual(res.questions[0].answer_letters, ["A", "C", "D"])
+        warnings = (res.column_map or {}).get("warnings") or []
+        self.assertTrue(any("E" in w for w in warnings), f"应记下被忽略的字母：{warnings}")
+
+    def test_trimmed_answer_keeps_fixed_marker(self):
+        """裁剪越界字母时不能把「（定）」固定顺序标记一起丢掉。"""
+        rows = [HEADER,
+                ["多选题", "题目一。", "甲", "乙", "丙", "丁", "", "ABCE（定）"]]
+        res = self.assert_ok(self.xlsx("trimfixed", rows), count=1, kinds="multiple")
+        self.assertEqual(res.questions[0].answer_letters, ["A", "B", "C"])
+        self.assertTrue(res.questions[0].fixed_order, "「（定）」标记不能被裁剪丢掉")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

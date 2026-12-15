@@ -73,6 +73,13 @@ def _answer_wrong(controller) -> "object | None":
     return None
 
 
+def _pill_texts(page) -> list:
+    """练习页「答对 / 答错 / 错题」三个统计胶囊的当前文案（v1.3.7 起随本轮清零）。"""
+    return [page.pill_right.value.text(),
+            page.pill_wrong.value.text(),
+            page.pill_book.value.text()]
+
+
 def run_selftest(bank_path: str, result_path: str = "", progress_root: str = "",
                  exercises: int = 30, seed: int = 12345) -> int:
     """执行自检并返回退出码（0 = 全部通过）。"""
@@ -172,6 +179,25 @@ def run_selftest(bank_path: str, result_path: str = "", progress_root: str = "",
         app.processEvents()
         controller.restart_round()
         app.processEvents()
+        # v1.3.5：重新开始本轮后，题目导览必须恢复未答
+        nav = window.practice_page.navigator
+        nav_statuses = list(nav.statuses)
+        result["navigator"] = {
+            "cells": len(nav_statuses),
+            "all_unanswered_after_restart": bool(nav_statuses)
+            and all(status == "todo" for status in nav_statuses),
+        }
+        # v1.3.6：重新开始本轮后，「本范围进度」卡也按本轮重新计数（0 / N）
+        # v1.3.7：卡片里的「答对 / 答错 / 错题」三个胶囊同样清零
+        scope_after_restart = controller.scope_stats()
+        result["round_scope"] = {
+            "title": window.practice_page.progress_card.title_label.text(),
+            "done_after_restart": scope_after_restart["done"],
+            "total_after_restart": scope_after_restart["total"],
+            "accuracy_after_restart": round(scope_after_restart["accuracy"], 6),
+            "done_label_after_restart": window.practice_page.scope_done_label.text(),
+            "pills_after_restart": _pill_texts(window.practice_page),
+        }
         controller.goto(0)
         app.processEvents()
         answered_before = controller.state.answered
@@ -182,6 +208,15 @@ def run_selftest(bank_path: str, result_path: str = "", progress_root: str = "",
         QTest.keyClick(window.practice_page, Qt.Key_1)
         app.processEvents()
         rows_after = list(window.practice_page.option_rows)
+        result["navigator"]["first_cell_after_answer"] = (
+            nav.statuses[0] if nav.statuses else "")
+        scope_after_answer = controller.scope_stats()
+        result["round_scope"].update({
+            "done_after_answer": scope_after_answer["done"],
+            "accuracy_after_answer": round(scope_after_answer["accuracy"], 6),
+            "done_label_after_answer": window.practice_page.scope_done_label.text(),
+            "pills_after_answer": _pill_texts(window.practice_page),
+        })
         keyboard = {
             "options_rendered": len(rows_before),
             "answered_before_key": answered_before,
@@ -421,6 +456,15 @@ def run_selftest(bank_path: str, result_path: str = "", progress_root: str = "",
             and result["exam_readonly"] and result["exam_options_disabled"]
             and keyboard.get("key_selected") and keyboard.get("enter_advances")
             and keyboard.get("correct_option_marked")
+            and result.get("navigator", {}).get("all_unanswered_after_restart")
+            and result.get("navigator", {}).get("first_cell_after_answer") in ("correct", "wrong")
+            # v1.3.6 / v1.3.7：重新开始本轮后进度卡与统计胶囊都必须清零
+            and result.get("round_scope", {}).get("done_after_restart") == 0
+            and "本轮" in str(result.get("round_scope", {}).get("title", ""))
+            and result.get("round_scope", {}).get("pills_after_restart") == ["0", "0", "0"]
+            and result.get("round_scope", {}).get("done_after_answer") == 1
+            and len(result.get("round_scope", {}).get("pills_after_answer") or []) == 3
+            and sum(int(v) for v in result["round_scope"]["pills_after_answer"][:2]) == 1
             and result.get("no_popup_flash")
             and resume.get("resume_same_question")
             and cut.get("counts_match") and cut.get("paper_excludes_cut")
@@ -454,6 +498,7 @@ def run_selftest(bank_path: str, result_path: str = "", progress_root: str = "",
                    "paper": result.get("paper", {}).get("papers"),
                    "coverage_ok": result.get("paper", {}).get("coverage_ok"),
                    "exam": result.get("exam"), "keyboard": result.get("keyboard"),
+                   "round_scope": result.get("round_scope"),
                    "random_resume": result.get("random_resume"),
                    "bank_cut": result.get("bank_cut"),
                    "error": result.get("error", "")}

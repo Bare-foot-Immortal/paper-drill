@@ -1,0 +1,30 @@
+刷题匠 PaperDrill v1.3.8 —— 启动说明
+
+一、推荐启动方式
+    双击桌面「刷题匠 PaperDrill」快捷方式（程序安装在
+    %LOCALAPPDATA%\Programs\PaperDrill\，数据在 %APPDATA%\PaperDrill）。
+    没有快捷方式时：运行 %LOCALAPPDATA%\Programs\PaperDrill\PaperDrill.exe，
+    或运行仓库里的 tools\install_user.ps1 重新安装。
+
+二、为什么不能直接双击本文件夹里的 PaperDrill.exe？
+    本机安全策略只信任“标准安装位置”（System32 / Program Files / %LOCALAPPDATA%）
+    里的程序；桌面、下载、用户自建目录里的程序，普通权限下禁止写 %TEMP% / %APPDATA%。
+    本软件是单文件版，启动时必须先解压到 %TEMP%，所以双击本文件夹的 exe 会报：
+
+        Error
+        Could not create temporary directory!
+
+    这与版本、代码签名无关（旧版 exe、微软签名的复制件放在桌面同样会被拦）；
+    把同一份 exe 放到 %LOCALAPPDATA%\Programs\ 下即可正常双击。
+
+三、备用（如果必须把程序放在桌面）
+    运行 dist\启动刷题匠.cmd：它把 TEMP/APPDATA 重定向到 dist\PaperDrillData 再启动，
+    数据是另一份；或右键 exe → 以管理员身份运行。
+
+四、更新版本
+    用新的 PaperDrill.exe 覆盖 %LOCALAPPDATA%\Programs\PaperDrill\PaperDrill.exe，
+    或运行 tools\install_user.ps1；数据仍在 %APPDATA%\PaperDrill，不会丢失。
+
+五、签名
+    自签名证书不能解除本机的位置限制（实测）；CA 证书只对“对外分发 / 未知发布者”
+    有意义，不是本机启动问题的解药。详见 docs\17、docs\18。

@@ -7,6 +7,7 @@
 * 未答 / 答对 / 答错 / 当前题的样式（颜色取自主题令牌，不硬编码色值）；
 * 题量不变时不重建按钮（300+ 题流畅），题量变化时重建；
 * 练习页把会话队列映射到导览，答对/答错后格子状态变化；
+* 点「重新开始本轮」后导览恢复未答，本轮重新作答才再次着色（v1.3.5）；
 * MainWindow 接线后点击题号真的跳题。
 """
 from __future__ import annotations
@@ -41,6 +42,7 @@ except ModuleNotFoundError:
 if HAVE_QT:
     from PySide6.QtCore import Qt
 
+    from paperdrill.practice import PracticeMode, Scope
     from paperdrill.ui.pages.practice import PracticePage
     from paperdrill.ui.theme import DARK, LIGHT
     from paperdrill.ui.widgets import QuestionNavigator
@@ -240,6 +242,131 @@ class TestPracticeNavigatorIntegration(QtTestCase):
         self.page.apply_theme(LIGHT)
         process_events()
         self.assertIs(self.page.navigator.theme, LIGHT)
+
+    # ------------------------------------------------------------ 重新开始本轮（v1.3.5）
+    def test_restart_round_resets_navigator_to_unanswered(self):
+        nav = self.page.navigator
+        self.assertTrue(self.answer_correctly(self.ctrl))
+        self.ctrl.advance()
+        self.assertTrue(self.answer_wrong(self.ctrl))
+        self.page.refresh(self.ctrl.state)
+        self.assertEqual(nav.statuses[:2], ["correct", "wrong"])
+
+        done_before = self.ctrl.stats()["done"]
+        self.ctrl.restart_round()
+        self.page.refresh(self.ctrl.state)
+        self.assertEqual(set(nav.statuses), {"todo"},
+                         "重新开始本轮后题目导览应恢复未答")
+        self.assertEqual(nav.current, 0)
+        self.assertEqual(self.ctrl.state.position, 1)
+        self.assertEqual(self.ctrl.stats()["done"], done_before,
+                         "导览清零不得清除历史作答记录")
+
+    def test_restart_round_resets_scope_progress_card(self):
+        """「本范围进度」卡与导览同一口径：重新开始后立刻回到 0 / N（v1.3.6）。"""
+        page = self.page
+        self.assertTrue(self.answer_correctly(self.ctrl))
+        self.ctrl.advance()
+        self.assertTrue(self.answer_wrong(self.ctrl))
+        page.refresh(self.ctrl.state)
+        self.assertEqual(page.scope_done_label.text(), "2 / 12 题")
+        self.assertEqual(page.scope_rate_label.text(), "正确率 50.0%")
+        self.assertEqual(page.progress_card.title_label.text(), "本范围进度")
+        self.assertEqual(self._pill_texts(), ("1", "1", "1"),
+                         "未重新开始前胶囊按全库历史累计")
+
+        self.ctrl.restart_round()
+        page.refresh(self.ctrl.state)
+        self.assertEqual(page.scope_done_label.text(), "0 / 12 题",
+                         "重新开始本轮后进度卡应清零")
+        self.assertEqual(page.scope_rate_label.text(), "正确率 —")
+        self.assertEqual(page.progress_card.title_label.text(), "本范围进度（本轮）")
+        self.assertEqual(self._pill_texts(), ("0", "0", "0"),
+                         "重新开始本轮后「答对 / 答错 / 错题」也必须清零（v1.3.7）")
+        self.assertTrue(all(status == "todo" for status in page.navigator.statuses),
+                        "导览与进度卡必须同时恢复未答")
+
+        self.assertTrue(self.answer_correctly(self.ctrl))
+        page.refresh(self.ctrl.state)
+        self.assertEqual(page.scope_done_label.text(), "1 / 12 题")
+        self.assertEqual(page.scope_rate_label.text(), "正确率 100.0%")
+        self.assertEqual(self._pill_texts(), ("1", "0", "0"),
+                         "胶囊按本轮重新计数，不再显示上一轮的累计值")
+        self.assertEqual(self.ctrl.stats()["right"], 2,
+                         "顶栏历史累计不受影响（只是胶囊改口径）")
+
+    def test_restart_round_pills_ignore_previous_round_wrong_book(self):
+        """重新开始后胶囊的「错题」只算本轮：上一轮留下的错题不算进来。"""
+        self.assertTrue(self.answer_wrong(self.ctrl))          # 第 1 题答错入错题本
+        self.ctrl.advance()
+        self.assertTrue(self.answer_wrong(self.ctrl))          # 第 2 题也答错
+        self.page.refresh(self.ctrl.state)
+        self.assertEqual(self.ctrl.stats()["wrong_book"], 2)
+        self.assertEqual(self.page.pill_book.value.text(), "2")
+
+        self.ctrl.restart_round()
+        self.page.refresh(self.ctrl.state)
+        self.assertEqual(self.page.pill_book.value.text(), "0",
+                         "上一轮的错题不应算进本轮的「错题」胶囊")
+        self.assertEqual(self.ctrl.stats()["wrong_book"], 2,
+                         "错题本本身仍保留历史记录")
+        self.assertEqual(self.page.pill_wrong.value.text(), "0")
+
+        self.assertTrue(self.answer_wrong(self.ctrl))          # 本轮第 1 题再答错
+        self.page.refresh(self.ctrl.state)
+        self.assertEqual(self.page.pill_wrong.value.text(), "1")
+        self.assertEqual(self.page.pill_book.value.text(), "1",
+                         "本轮作答且仍在错题本中的题才计入")
+
+    def test_pills_stay_cumulative_before_restart(self):
+        """未点「重新开始本轮」时，胶囊口径保持 FR-17.12 的全库累计。"""
+        self.assertTrue(self.answer_correctly(self.ctrl))
+        self.ctrl.advance()
+        self.assertTrue(self.answer_wrong(self.ctrl))
+        self.page.refresh(self.ctrl.state)
+        self.assertEqual(self._pill_texts(),
+                         (str(self.ctrl.stats()["right"]),
+                          str(self.ctrl.stats()["wrong"]),
+                          str(self.ctrl.stats()["wrong_book"])))
+
+    def _pill_texts(self) -> tuple[str, str, str]:
+        page = self.page
+        return (page.pill_right.value.text(),
+                page.pill_wrong.value.text(),
+                page.pill_book.value.text())
+
+    def test_after_restart_answering_colors_that_cell_again(self):
+        nav = self.page.navigator
+        self.assertTrue(self.answer_correctly(self.ctrl))       # 第 1 题先答对
+        self.ctrl.restart_round()
+        self.page.refresh(self.ctrl.state)
+        self.assertEqual(nav.statuses[0], "todo")
+
+        self.assertTrue(self.answer_wrong(self.ctrl))           # 本轮把第 1 题答错
+        self.page.refresh(self.ctrl.state)
+        self.assertEqual(nav.statuses[0], "wrong")
+        self.assertEqual(nav.statuses[1:], ["todo"] * (len(nav.statuses) - 1),
+                         "本轮只应点亮重新作答过的那一格")
+
+    def test_restart_reset_survives_mode_scope_and_shuffle_switch(self):
+        self.assertTrue(self.answer_correctly(self.ctrl))
+        self.ctrl.restart_round()
+        self.page.refresh(self.ctrl.state)
+        for switch in (lambda: self.ctrl.set_shuffle(single=True),
+                       lambda: self.ctrl.set_scope(Scope.SINGLE),
+                       lambda: self.ctrl.set_mode(PracticeMode.RANDOM)):
+            switch()
+            self.page.refresh(self.ctrl.state)
+            self.assertEqual(set(self.page.navigator.statuses), {"todo"},
+                             "切换打乱/范围/模式不应把上一轮的对错重新点亮")
+
+    def test_historical_status_still_shown_for_new_session(self):
+        """未点「重新开始本轮」时，新会话仍按历史进度显示（保持旧行为）。"""
+        self.assertTrue(self.answer_correctly(self.ctrl))
+        self.assertEqual(self.ctrl.question_status(self.ctrl.state.session.questions[0]),
+                         "correct")
+        ctrl2 = self.controller(questions=make_questions(12))
+        self.assertEqual(ctrl2.question_status(ctrl2.state.session.questions[0]), "correct")
 
 
 @unittest.skipUnless(HAVE_QT, SKIP_REASON)

@@ -97,6 +97,18 @@ def _print_bank_issues(result, limit: int = 10) -> None:
         print(f"       - ...（其余 {len(issues) - limit} 条省略）")
 
 
+def _print_bank_warnings(result, limit: int = 10) -> None:
+    """打印导入时自动修正的内容（如超范围答案字母被忽略），避免静默改答案。"""
+    warnings = list((getattr(result, "column_map", {}) or {}).get("warnings") or [])
+    if not warnings:
+        return
+    print(f"[提示] 有 {len(warnings)} 处已自动修正：")
+    for item in warnings[:limit]:
+        print(f"       - {item}")
+    if len(warnings) > limit:
+        print(f"       - ...（其余 {len(warnings) - limit} 条省略）")
+
+
 def _headless_practice(bank_path: str, count: int, mode: str) -> int:
     """无界面连续作答若干题（用于自动化验证练习进度是否跨进程保留）。"""
     from pathlib import Path
@@ -350,6 +362,7 @@ def _run(args, bank: str, store_mod) -> int:
         print(f"       共 {stats['total']} 题：单选 {stats['single']}、多选 {stats['multiple']}、"
               f"判断 {stats['judge']}；含固定顺序题 {stats['fixed']} 道")
         _print_bank_issues(result)
+        _print_bank_warnings(result)
         if not result.questions:
             print("[错误] 没有解析到任何题目，请检查题库格式。")
             return 3

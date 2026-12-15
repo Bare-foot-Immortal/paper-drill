@@ -207,7 +207,7 @@ class PracticePage(QWidget):
         side_scroll.setWidget(side_widget)
         body.addWidget(side_scroll)
 
-        progress_card = Card(t, title="本范围进度")
+        self.progress_card = progress_card = Card(t, title="本范围进度")
         ring_row = QHBoxLayout()
         self.ring = ProgressRing(t, 0.0, 108)
         ring_row.addWidget(self.ring)
@@ -228,6 +228,11 @@ class PracticePage(QWidget):
         self.pill_right = StatPill("答对", "0", "success", t)
         self.pill_wrong = StatPill("答错", "0", "danger", t)
         self.pill_book = StatPill("错题", "0", "warning", t)
+        # 胶囊口径随卡片走：未重新开始时是全库历史累计，重新开始本轮后按本轮、当前范围计数
+        self.pill_right.setToolTip("全库累计答对次数；点「重新开始本轮」后按本轮、当前范围重新计数")
+        self.pill_wrong.setToolTip("全库累计答错次数；点「重新开始本轮」后按本轮、当前范围重新计数")
+        self.pill_book.setToolTip(
+            "当前错题本中的题目数；点「重新开始本轮」后只统计本轮作答过、且仍在错题本中的题")
         for pill in (self.pill_right, self.pill_wrong, self.pill_book):
             pills.addWidget(pill)
         progress_card.add_layout(pills)
@@ -247,7 +252,7 @@ class PracticePage(QWidget):
         self.navigator = QuestionNavigator(t, progress_card)
         progress_card.add(self.navigator)
 
-        self.nav_legend = QLabel("点击题号跳题；绿=答对、红=答错")
+        self.nav_legend = QLabel("点击题号跳题；绿=答对、红=答错；重新开始本轮后恢复未答")
         self.nav_legend.setObjectName("Faint")
         self.nav_legend.setWordWrap(True)
         progress_card.add(self.nav_legend)
@@ -422,18 +427,25 @@ class PracticePage(QWidget):
         style.polish(self.feedback_label)
 
     def _render_side(self, state: UiState) -> None:
+        # 点过「重新开始本轮」后卡片改按本轮统计（v1.3.6），标题同步加注，
+        # 避免与顶栏的历史累计「已练 / 正确率」混淆。
+        if self.progress_card.title_label is not None:
+            self.progress_card.title_label.setText(
+                "本范围进度（本轮）" if state.round_started else "本范围进度")
         scoped = self.controller.scope_stats()
         # 环里只放百分比；"已练 / 总数"由右侧标签展示，避免同一信息出现两遍
         self.ring.set_value(scoped["done_rate"], "")
         self.scope_done_label.setText(f"{scoped['done']} / {scoped['total']} 题")
         rate = f"{scoped['accuracy'] * 100:.1f}%" if scoped["attempts"] else "—"
         self.scope_rate_label.setText(f"正确率 {rate}")
-        live = self.controller.stats()
-        self.pill_right.set_value(str(live["right"]))
-        self.pill_wrong.set_value(str(live["wrong"]))
-        self.pill_book.set_value(str(live["wrong_book"]))
+        # 统计胶囊与卡片同一口径（v1.3.7）：重新开始本轮后按本轮、当前范围计数，
+        # 不能继续显示上一轮的历史累计，否则「答对 / 答错 / 错题」看起来没重置。
+        counts = scoped if state.round_started else self.controller.stats()
+        self.pill_right.set_value(str(counts["right"]))
+        self.pill_wrong.set_value(str(counts["wrong"]))
+        self.pill_book.set_value(str(counts["wrong_book"]))
 
-        # 题目导览：按本轮队列顺序取每题的最近一次作答结果
+        # 题目导览：按本轮队列顺序取每题的显示状态（重新开始本轮后恢复未答）
         session = state.session
         store = state.store
         if session is None or session.empty or store is None:
@@ -441,7 +453,7 @@ class PracticePage(QWidget):
         else:
             total = session.total
             current = session.cursor
-            statuses = [self._question_status(store, session.questions[index])
+            statuses = [self.controller.question_status(session.questions[index])
                         for index in session.order]
         self.navigator.set_questions(total, current, statuses)
         # 没有可练题目时隐藏空网格，避免进度卡里出现一块无意义的空白区域
@@ -449,17 +461,6 @@ class PracticePage(QWidget):
         self.navigator.setVisible(has_queue)
         self.nav_legend.setVisible(has_queue)
         self.nav_hint_label.setText(f"本轮 {total} 题" if has_queue else "暂无题目")
-
-    @staticmethod
-    def _question_status(store, question) -> str:
-        record = store.record_of(question)
-        if record is None or not record.done:
-            return "todo"
-        if record.last == "right":
-            return "correct"
-        if record.last == "wrong":
-            return "wrong"
-        return "todo"
 
     def _restyle_shortcut_bar(self, theme: Theme) -> None:
         """快捷键长条配色（主题令牌，页面里用内联 QSS，避免改全局样式表）。"""

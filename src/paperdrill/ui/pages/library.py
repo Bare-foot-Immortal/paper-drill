@@ -28,6 +28,13 @@ from ..widgets import Card, MutedLabel, SectionLabel, link_clicked
 __all__ = ["LibraryPage"]
 
 
+def _preview_block(title: str, items: "list[str]", limit: int = 8) -> str:
+    """把一长串导入提示拼成最多 ``limit`` 行的预览块。"""
+    preview = "\n".join(items[:limit])
+    more = f"\n…… 其余 {len(items) - limit} 条省略" if len(items) > limit else ""
+    return f"{title}\n{preview}{more}"
+
+
 class LibraryPage(QWidget):
     """题库资料页。"""
 
@@ -230,10 +237,14 @@ class LibraryPage(QWidget):
             self.fact_labels["wrong_book"].setText(f"{summary.get('wrong_book', 0)} 道")
             self.fact_labels["excluded"].setText(f"{summary.get('excluded', 0)} 题")
             issues = summary.get("issues") or []
+            warnings = summary.get("warnings") or []
+            blocks = []
             if issues:
-                preview = "\n".join(issues[:8])
-                more = f"\n…… 其余 {len(issues) - 8} 条省略" if len(issues) > 8 else ""
-                self.issues_label.setText(f"⚠ 有 {len(issues)} 行未能导入：\n{preview}{more}")
+                blocks.append(_preview_block(f"⚠ 有 {len(issues)} 行未能导入：", issues))
+            if warnings:
+                blocks.append(_preview_block(f"ℹ 有 {len(warnings)} 处已自动修正：", warnings))
+            if blocks:
+                self.issues_label.setText("\n\n".join(blocks))
                 self.issues_label.show()
             else:
                 self.issues_label.hide()

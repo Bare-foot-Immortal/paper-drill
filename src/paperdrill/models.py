@@ -106,11 +106,31 @@ class AnswerParseError(ValueError):
 # ---------------------------------------------------------------- 答案解析
 _JUDGE_TRUE = {"正确", "对", "是", "√", "✓", "T", "TRUE", "Y", "YES", "A", "1", "V"}
 _JUDGE_FALSE = {"错误", "错", "否", "×", "x", "X", "F", "FALSE", "N", "NO", "B", "0", "-"}
+# 答案里带文字时的判定词：先判否定（「不正确」含「正确」），再判肯定。
+_JUDGE_TEXT_FALSE = ("不正确", "不对", "错误", "错", "否", "×", "✗")
+_JUDGE_TEXT_TRUE = ("正确", "对", "是", "√", "✓")
 # 只有**带括号**的「（定）」才算固定顺序标记：直接匹配裸「定」会把
 # 「（稳定）」「（一定要）」这类答案正文误判成固定顺序题（审计 S8/P3-24）。
 _FIXED_RE = re.compile(r"[（(【\[]\s*定\s*[）)】\]]")
 # 选择题答案写成数字（1/2/3…）时按 A/B/C… 解释（与「选项1/选项2」列头一致）
 _NUMERIC_ANSWER_RE = re.compile(r"^\s*[1-8](?:\s*[、,，/\s]\s*[1-8])*\s*$")
+
+
+def _judge_word_in(token: str) -> "bool | None":
+    """答案文本里出现「正确/错误」等词时按文字判定，否则返回 None。
+
+    题库常把判断题答案写成 ``A（正确）`` / ``A.正确`` / ``√（对）``：文字才是语义
+    答案，前面的字母只是选项编号；若只按字母硬解，``B（错误）`` 会被判成「错误」
+    纯属巧合，而 ``A（错误）`` 会被判反。因此文字优先，字母仅在无文字时兜底。
+    """
+    t = token.strip()
+    if not t:
+        return None
+    if any(word in t for word in _JUDGE_TEXT_FALSE):
+        return False
+    if any(word in t for word in _JUDGE_TEXT_TRUE):
+        return True
+    return None
 
 
 def parse_answer(qtype: QType, raw: object, option_count: int) -> tuple[list[str], "bool | None", bool]:
@@ -129,7 +149,10 @@ def parse_answer(qtype: QType, raw: object, option_count: int) -> tuple[list[str
 
     if qtype is QType.JUDGE:
         token = re.sub(r"[（(]\s*定\s*[）)]", "", text).strip()
-        token = token.strip(" .。;；,，")
+        token = token.strip(" .。;；,，、")
+        word = _judge_word_in(token)
+        if word is not None:
+            return [], word, fixed
         upper = token.upper()
         if upper in _JUDGE_TRUE or token in _JUDGE_TRUE:
             return [], True, fixed

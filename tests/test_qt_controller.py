@@ -222,6 +222,73 @@ class TestControllerPractice(QtTestCase):
         ctrl.toggle_option("A")
         self.assertEqual(ctrl.current_record().attempts, attempts + 1)
 
+    def test_restart_round_restores_navigator_to_unanswered(self):
+        """「重新开始本轮」后导览恢复未答，历史进度与统计不受影响（v1.3.5）。"""
+        ctrl = self.controller(questions=make_questions(9))
+        question = ctrl.state.session.questions[0]
+        self.assertTrue(self.answer_correctly(ctrl))
+        self.assertEqual(ctrl.question_status(question), "correct")
+        self.assertEqual(ctrl.stats()["done"], 1)
+
+        ctrl.restart_round()
+        self.assertEqual(ctrl.question_status(question), "todo",
+                         "重新开始本轮后导览应恢复未答")
+        self.assertEqual(ctrl.stats()["done"], 1, "历史作答记录必须保留")
+
+        self.assertTrue(self.answer_correctly(ctrl))
+        self.assertEqual(ctrl.question_status(question), "correct",
+                         "本轮重新作答后该题应再次着色")
+
+    def test_restart_round_resets_scope_progress_to_this_round(self):
+        """「重新开始本轮」后「本范围进度」按本轮重新计数（v1.3.6）。"""
+        ctrl = self.controller(questions=make_questions(12))
+        self.assertTrue(self.answer_correctly(ctrl))          # 第 1 题：答对
+        ctrl.advance()
+        self.assertTrue(self.answer_wrong(ctrl))              # 第 2 题：答错
+        before = ctrl.scope_stats()
+        self.assertEqual((before["done"], before["total"]), (2, 12))
+        self.assertEqual((before["right"], before["wrong"], before["attempts"]), (1, 1, 2))
+        self.assertAlmostEqual(before["accuracy"], 0.5)
+
+        ctrl.restart_round()
+        after = ctrl.scope_stats()
+        self.assertEqual((after["done"], after["total"]), (0, 12),
+                         "重新开始本轮后进度卡应清零重新计数")
+        self.assertEqual(after["attempts"], 0)
+        self.assertEqual(after["accuracy"], 0.0)
+        self.assertEqual(after["done_rate"], 0.0)
+        self.assertEqual(ctrl.stats()["done"], 2, "顶栏的历史累计不受影响")
+
+        # 本轮只重新作答第 1 题（对）→ 1 / 12、正确率 100%
+        self.assertTrue(self.answer_correctly(ctrl))
+        current = ctrl.scope_stats()
+        self.assertEqual((current["done"], current["total"]), (1, 12))
+        self.assertEqual((current["right"], current["wrong"], current["attempts"]), (1, 0, 1))
+        self.assertAlmostEqual(current["accuracy"], 1.0)
+        self.assertEqual(ctrl.stats()["done"], 2, "顶栏的历史累计仍然不变")
+
+        # 同一题本轮再作答一次（错）→ 已练题数不变，正确率按本轮作答次数
+        ctrl.advance()
+        ctrl.retreat()
+        self.assertTrue(self.answer_wrong(ctrl))
+        repeated = ctrl.scope_stats()
+        self.assertEqual(repeated["done"], 1, "已练题数按题目计，不按作答次数")
+        self.assertEqual((repeated["right"], repeated["wrong"], repeated["attempts"]), (1, 1, 2))
+        self.assertAlmostEqual(repeated["accuracy"], 0.5)
+
+    def test_round_scope_stats_follow_current_scope(self):
+        """本轮作答统计只算当前范围：切换范围不应把别的题型算进来。"""
+        ctrl = self.controller(questions=make_questions(12))
+        ctrl.restart_round()
+        self.assertTrue(self.answer_correctly(ctrl))          # 第 1 题：单选
+        self.assertEqual(ctrl.scope_stats()["done"], 1)
+        ctrl.set_scope(Scope.MULTIPLE)
+        self.assertEqual(ctrl.scope_stats()["done"], 0)
+        self.assertEqual(ctrl.scope_stats()["total"], 4)
+        ctrl.set_scope(Scope.ALL)
+        self.assertEqual(ctrl.scope_stats()["done"], 1)
+        self.assertEqual(ctrl.scope_stats()["total"], 12)
+
     def test_scope_switch_rebuilds_queue(self):
         ctrl = self.controller(questions=make_questions(12))
         ctrl.set_scope(Scope.SINGLE)

@@ -48,7 +48,7 @@
 <div class="wrap">
   <header>
     <h1>刷题匠 PaperDrill</h1>
-    <div class="tag">题库刷题练习 + 模拟考试桌面工具 ｜ 版本 v1.3.3 ｜ Windows 单文件程序，免安装、免联网</div>
+    <div class="tag">题库刷题练习 + 模拟考试桌面工具 ｜ 版本 v1.3.8 ｜ Windows 单文件程序，免安装、免联网</div>
     <div>
       <span class="badge">Python + Qt (PySide6)</span>
       <span class="badge">MIT License</span>
@@ -73,19 +73,44 @@
     <div class="card"><h3>多格式题库</h3><p>Excel、CSV、TXT、JSON、Word（表格型 / 段落文本型）、PDF（文本型）</p></div>
     <div class="card"><h3>实时判题</h3><p>单选与判断点选即判，多选提交判；显示正确答案与解析</p></div>
     <div class="card"><h3>练习模式</h3><p>顺序 / 随机 / 错题重练 / 只练未做，可叠加按题型练习</p></div>
-    <div class="card"><h3>题目导览</h3><p>5 列题号方格，点击跳题；答对绿、答错红、未答灰，当前题高亮，题多时内部滚动</p></div>
+    <div class="card"><h3>题目导览</h3><p>5 列题号方格，点击跳题；答对绿、答错红、未答灰，当前题高亮，题多时内部滚动；点「重新开始本轮」后导览、「本范围进度」与「答对 / 答错 / 错题」胶囊一起恢复未答 / 归零</p></div>
     <div class="card"><h3>自定义组卷</h3><p>题量与题型占比任意配置，一轮覆盖全部题目，末卷自动补题</p></div>
     <div class="card"><h3>真实模拟考试</h3><p>作答期不提示对错，交卷一次性评分：总分、正确率、各题型明细、逐题明细</p></div>
     <div class="card"><h3>进度自动保留</h3><p>题目指纹定位，题库增删或改名自动继承进度；关闭再打开仍停在上次那道题</p></div>
     <div class="card"><h3>按模式记忆位置</h3><p>练习模式与范围分别记忆位置，切走再切回来仍停在各自上次的题</p></div>
     <div class="card"><h3>题库删减与选择</h3><p>排除不想练的题目（不改题库文件，可随时恢复）；最近使用的题库一键切换</p></div>
     <div class="card"><h3>快捷键</h3><p>1~8 选答案、Enter 提交/下一题、← → 翻题、F9 交卷；页面底部常驻提示条</p></div>
-    <div class="card"><h3>桌面体验</h3><p>深浅主题、高 DPI、窗口/任务栏图标、无闪窗重绘</p></div>
+    <div class="card"><h3>桌面体验</h3><p>深浅主题、高 DPI、窗口/任务栏图标、无闪窗重绘；随包提供用户级安装脚本（装到 %LOCALAPPDATA%，避免“桌面位置”被应用控制策略拦截）</p></div>
   </div>
 
   <h2>界面预览</h2>
   <p class="tag">练习页：题卡内作答按钮、右侧题目导览、底部快捷键长条。</p>
   <img class="shot" src="screenshots/11-practice-navigator.png" alt="练习页截图">
+  <p class="tag">v1.3.5：点「重新开始本轮」后，题目导览的绿/红格恢复未答（进度环 / 已练题数 / 错题本不变）。</p>
+  <table>
+    <tr><th>重新开始前</th><th>重新开始后</th></tr>
+    <tr>
+      <td><img class="shot" src="screenshots/16-nav-before-restart.png" alt="重新开始本轮前"></td>
+      <td><img class="shot" src="screenshots/16-nav-after-restart.png" alt="重新开始本轮后"></td>
+    </tr>
+  </table>
+  <p class="tag">v1.3.6：「本范围进度」卡改为与本轮导览同一口径——重新开始后立刻回到 0 / N，再随本轮作答累加；
+    顶部「已练 / 正确率」、错题本与题库资料页仍是历史累计。</p>
+  <table>
+    <tr><th>重新开始前（4 / 52 题）</th><th>重新开始后（0 / 52 题，标题加「（本轮）」）</th></tr>
+    <tr>
+      <td><img class="shot" src="screenshots/19-round-scope-before.png" alt="重新开始本轮前：本范围进度 4 / 52"></td>
+      <td><img class="shot" src="screenshots/19-round-scope-after.png" alt="重新开始本轮后：本范围进度 0 / 52"></td>
+    </tr>
+  </table>
+  <p class="tag">v1.3.7：卡片里的「答对 / 答错 / 错题」三个统计胶囊也改为同一口径——重新开始后立刻变成
+    <code>0 / 0 / 0</code>，本轮每答一题再累加，「错题」只算本轮作答过且仍在错题本中的题；
+    错题本与顶部「已练 / 正确率」仍是历史累计。</p>
+  <p class="tag">v1.3.8：Word 题库导入不再丢题——判断题答案写成 <code>A（正确）</code> /
+    <code>B（错误）</code> 时按括号里的文字判定；选择题答案含没有对应选项的字母时只忽略该字母并给出
+    「已自动修正」提示（如 <code>ACDE</code> 只有 A–D 四个选项时按 <code>ACD</code> 收录），
+    有效答案字母一个不剩时仍按坏行报错。详见
+    <a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/21-Word导入判断题答案与超范围答案字母.md">文档 21</a>。</p>
 
   <h2>题库格式</h2>
   <table>
@@ -147,6 +172,12 @@ powershell -ExecutionPolicy Bypass -File build_exe.ps1
     <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/13-缺陷修复记录.md">2026-10 全量缺陷修复记录</a></li>
     <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/14-启动性能优化.md">启动性能优化（v1.3.3）</a></li>
 <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/15-选项裁切修复.md">缺陷分析：长选项被裁切（v1.3.4）</a></li>
+<li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/16-题目导览重新开始本轮恢复未答.md">缺陷分析：重新开始本轮后题目导览恢复未答（v1.3.5）</a></li>
+<li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/17-启动被安全软件拦截的排查与规避.md">运行环境：启动被安全软件拦截的排查与规避（v1.3.5）</a></li>
+<li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/18-Windows代码签名指南.md">Windows 代码签名指南（CA 证书 / 自签名 / 本机实测）</a></li>
+<li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/19-本范围进度按本轮刷新.md">缺陷分析：重新开始本轮后「本范围进度」按本轮刷新（v1.3.6）</a></li>
+<li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/20-重新开始本轮后统计胶囊按本轮清零.md">缺陷分析：重新开始本轮后「答对 / 答错 / 错题」胶囊按本轮清零（v1.3.7）</a></li>
+<li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/21-Word导入判断题答案与超范围答案字母.md">缺陷分析：Word 导入判断题答案与超范围答案字母（v1.3.8）</a></li>
   </ul>
 
   <footer>

@@ -439,6 +439,7 @@ def rows_to_questions(rows: list[list[str]], *, start_row: int = 1
     """把二维表行转换为 Question 列表。"""
     issues: list[BankIssue] = []
     questions: list[Question] = []
+    warnings: list[str] = []
     if not rows:
         return questions, issues, [], {}
 
@@ -555,6 +556,15 @@ def rows_to_questions(rows: list[list[str]], *, start_row: int = 1
                         "请检查列头是否写成了「选项A / 选项B …」或使用单列「选项」列", raw_preview))
             continue
 
+        if qtype is not QType.JUDGE and raw_answer:
+            # 选项被合并（如 4 个选项却标注 ACDE）时不整题丢弃，只忽略无对应选项的字母
+            raw_answer, dropped_letters = _trim_answer_letters(
+                raw_answer, list(OPTION_LABELS[:len(options)]))
+            if dropped_letters:
+                warnings.append(
+                    f"第 {row_no} 行：答案 {'、'.join(dropped_letters)} 没有对应选项"
+                    f"（本题只有 {len(options)} 个选项），已忽略这些字母")
+
         if not raw_answer and qtype is QType.JUDGE:
             issues.append(BankIssue(
                 row_no, "缺少答案（若该单元格是公式，请把公式转换为值/纯文本后再导入）", raw_preview))
@@ -587,7 +597,10 @@ def rows_to_questions(rows: list[list[str]], *, start_row: int = 1
             continue
         questions.append(q)
 
-    return questions, issues, header, dict(cmap.items())
+    out_cmap = dict(cmap.items()) if hasattr(cmap, "items") else {}
+    if warnings:
+        out_cmap.setdefault("warnings", []).extend(warnings)
+    return questions, issues, header, out_cmap
 
 
 # ================================================================ 段落文本解析
@@ -774,6 +787,29 @@ def _letters_from_token(token: str) -> list[str]:
         if letter and letter not in out:
             out.append(letter)
     return sorted(out)
+
+
+def _trim_answer_letters(answer_token: str,
+                         valid_letters: Sequence[str]) -> tuple[str, list[str]]:
+    """去掉答案里没有对应选项的字母。
+
+    真实题库常见「选项被合并成 4 项、答案仍写 ACDE」：整题拒收会让用户以为题库
+    丢了题，因此这里只忽略无对应选项的字母并交给调用方记警告；若一个有效字母都不剩
+    （例如答案只有 E 而本题没有 E 选项），则原样返回，交给 ``parse_answer`` 报错。
+    """
+    letters = _letters_from_token(answer_token)
+    if not letters:
+        return answer_token, []
+    allowed = set(valid_letters)
+    dropped = [ch for ch in letters if ch not in allowed]
+    if not dropped:
+        return answer_token, []
+    kept = [ch for ch in letters if ch in allowed]
+    if not kept:
+        return answer_token, []
+    # 「（定）」是固定顺序标记，不属于答案字母：裁剪后必须原样补回，否则该题会被打乱
+    suffix = "（定）" if re.search(r"[（(]\s*定\s*[）)]", answer_token) else ""
+    return "".join(kept) + suffix, dropped
 
 
 _JUDGE_OPTION_WORDS = ("正确", "错误", "对", "错", "是", "否", "√", "×", "✓", "✗")
@@ -1088,6 +1124,20 @@ def lines_to_questions(lines: Sequence[TextLine], *, start_line: int = 1
         if need_options and len(options) < 2:
             issues.append(BankIssue(data["row"], f"选项少于 2 个（实际 {len(options)}）", stem[:120]))
             return
+        if need_options and answer_token:
+            # 选项被合并（如 4 个选项却标注 ACDE）时不整题丢弃，只忽略无对应选项的字母
+            answer_token, dropped_letters = _trim_answer_letters(answer_token, list(options))
+            if dropped_letters:
+                warnings.append(
+                    f"第 {data['row']} 行：答案 {'、'.join(dropped_letters)} 没有对应选项"
+                    f"（本题只有 {len(options)} 个选项），已忽略这些字母")
+                text_letters = _letters_from_token(answer_token)
+        if qtype is QType.JUDGE and options and answer_token and not re.search(
+                r"正确|错误|对|错|是|否|√|✓|×|✗", answer_token):
+            # 判断题选项写成「A错误;B正确」时，字母答案要按**选项文本**还原
+            # （与表格路径一致，否则选项顺序颠倒时答案会静默取反）
+            answer_token = _resolve_judge_answer(
+                answer_token, [text for _, text in sorted(options.items())])
         if not answer_token:
             issues.append(BankIssue(
                 data["row"], "缺少答案（若该单元格是公式，请把公式转换为值/纯文本后再导入）",

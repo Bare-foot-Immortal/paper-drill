@@ -117,6 +117,23 @@ if ($Portable) {
     Remove-Item $tmpDist -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# ---------------------------------------------------------------- 启动器 / 说明
+# 部分安全软件（如火绒）会拦截“未签名程序”写 %TEMP%/%APPDATA%，单文件版解压
+# 临时目录时就会报 “Could not create temporary directory!”。随包提供启动器
+# （TEMP/APPDATA 重定向到程序目录）与说明，详见 docs/17-启动被安全软件拦截的排查与规避.md。
+$packLauncher = Join-Path $root 'packaging\启动刷题匠.cmd'
+if (Test-Path $packLauncher) {
+    Copy-Item $packLauncher (Join-Path $distDir '启动刷题匠.cmd') -Force
+}
+$packReadme = Join-Path $root 'packaging\启动说明.txt'
+if (Test-Path $packReadme) {
+    Copy-Item $packReadme (Join-Path $distDir '启动说明.txt') -Force
+}
+$userGuide = Join-Path $root '使用说明.md'
+if (Test-Path $userGuide) {
+    Copy-Item $userGuide (Join-Path $distDir '使用说明.md') -Force
+}
+
 # ---------------------------------------------------------------- 校验
 Write-Host "[5/5] 校验产物 ..." -ForegroundColor Cyan
 if (-not (Test-Path $targetExe)) { throw "未找到产物 $targetExe" }
@@ -139,11 +156,17 @@ if (-not $SkipSmoke) {
                 $smokeOut = Join-Path $env:TEMP ('pd_smoke_' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
                 New-Item -ItemType Directory -Path $smokeOut -Force | Out-Null
                 $resultFile = Join-Path $smokeOut 'result.json'
+                # v1.3.5：把冒烟子进程的 stdio 重定向到文件。GUI 子系统的 exe 会继承调用方的
+                # stdout 管道；若调用方经由管道读取（CI/代理/编辑器任务），-Wait 之后调用端要等
+                # 所有管道句柄关闭才能读到 EOF，表现就像"打包卡在冒烟自检"（本机实测踩过）。
+                $smokeStdout = Join-Path $smokeOut 'stdout.txt'
+                $smokeStderr = Join-Path $smokeOut 'stderr.txt'
                 # GUI 子系统的 exe 必须用 Start-Process -Wait：用 & 调用是异步的，
                 # 会在 result.json 写出来之前就去读它（v1.3.3 打包脚本踩过这个坑）。
                 $proc = Start-Process -FilePath $exe -Wait -PassThru -ArgumentList @(
                     '--qt-selftest', '--bank', $fixture,
-                    '--out', (Join-Path $smokeOut 'progress'), '--result', $resultFile)
+                    '--out', (Join-Path $smokeOut 'progress'), '--result', $resultFile) `
+                    -RedirectStandardOutput $smokeStdout -RedirectStandardError $smokeStderr
                 $code = $proc.ExitCode
                 if ($code -ne 0) {
                     Write-Host "[中止] 冒烟自检未通过（退出码 $code），详见 $resultFile" -ForegroundColor Red

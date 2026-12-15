@@ -8,7 +8,7 @@
 
 - **交付形态**：Windows 单文件 exe（`dist/PaperDrill.exe`），免安装、免联网、可直接分享；
   另有可选的文件夹版打包开关（`build_exe.ps1 -Portable`，仅本地自用，**不随 Release 发布**），启动更快
-- **界面语言**：简体中文 ｜ **版本**：1.3.4 ｜ 单文件体积约 40 MB（Qt 运行库内含，v1.3.3 起由 98.8 MB 精简而来）
+- **界面语言**：简体中文 ｜ **版本**：1.3.8 ｜ 单文件体积约 40 MB（Qt 运行库内含，v1.3.3 起由 98.8 MB 精简而来）
 - **本版定位**：练习 + 模拟考试，**不含试卷导出**（导出正式试卷请用组卷版）
 - **新增能力（v1.3.x）**：
   - **现代 Qt 界面**：左侧主导航 + 顶栏统计 + 卡片式题面；选项整行可点、判定后正确项标绿、
@@ -28,6 +28,34 @@
     （98.8 MB → 39.6 MB）。窗口就绪实测：单文件 1.8–2.3 s（原 4.4–5.6 s）；
     需要更快时可自行打文件夹版（`-Portable`，本地自用，不随 Release 发布）
 - **缺陷修复**：
+  - v1.3.8 —— Word/文本题库**导入丢题**：判断题答案写成 `【答案】A（正确）` / `A.正确`
+    时整题被拒（70 道判断题全部没导入），选择题答案含无对应选项的字母（4 个选项却标注
+    `ACDE`，选项被合并）时整题被拒。已改为判断题按括号里的文字判定、超范围字母只忽略
+    并记入导入提示；用一份 309 题的真实 Word 题库实测 **309 题全部导入（171/68/70）**
+    （详见 [Word 导入判断题答案与超范围答案字母](docs/21-Word导入判断题答案与超范围答案字母.md)）
+  - v1.3.7 —— 点「重新开始本轮」后，右侧「本范围进度」卡里的「答对 / 答错 / 错题」三个
+    统计胶囊仍显示上一轮（全库历史累计）的数字，看起来像"重新开始没生效"。已让胶囊与
+    进度环 / 已练题数 / 正确率同一口径：重新开始后立刻清零，本轮每答一题再累加，
+    「错题」只算本轮作答过且仍在错题本中的题；错题本与顶部「已练 / 正确率」仍按历史累计
+    保留（详见 [重新开始本轮后统计胶囊按本轮清零](docs/20-重新开始本轮后统计胶囊按本轮清零.md)）
+  - v1.3.6 —— 点「重新开始本轮」后，题目导览恢复未答，但右侧「本范围进度」卡仍显示
+    上一轮的累计值（如 4 / 52 题、8%），与"从第 1 题重新开始"不符。已让进度卡与导览
+    共用**本轮**口径：重新开始后立刻回到 0 / N、正确率 —，再随本轮作答累加；顶部
+    「已练 / 正确率」、错题本与题库资料页仍按历史累计保留（详见
+    [本范围进度按本轮刷新](docs/19-本范围进度按本轮刷新.md)）
+  - v1.3.5 —— 点「重新开始本轮」后题目导览仍显示上一轮的对错颜色；已改为新一轮导览
+    从**全未答**开始，本轮重新作答后才再次着色（历史进度、统计与错题本不清除，详见
+    [题目导览重新开始本轮恢复未答](docs/16-题目导览重新开始本轮恢复未答.md)）
+  - v1.3.5 运行环境 —— 本机安全策略只信任“标准安装位置”（System32 / Program Files /
+    `%LOCALAPPDATA%`）里的程序；桌面、下载、用户自建目录里的程序以普通权限运行时被禁止写
+    `%TEMP%` / `%APPDATA%`。单文件版必须先解压到 `%TEMP%`，所以放在桌面工作区会报
+    `Could not create temporary directory!`（旧版 exe、微软签名的复制件同样被拦，
+    与版本/签名无关；同一 exe 放到 `%LOCALAPPDATA%` 即正常）。已改为安装到
+    `%LOCALAPPDATA%\Programs\PaperDrill\`（桌面快捷方式直达，数据仍用
+    `%APPDATA%\PaperDrill`，不迁移），更新用 `tools\install_user.ps1`；详见
+    [启动被安全软件拦截的排查与规避](docs/17-启动被安全软件拦截的排查与规避.md)。
+    签名：自签名无效（实测）；CA 证书只对对外分发有意义，见
+    [Windows 代码签名指南](docs/18-Windows代码签名指南.md)
   - v1.3.4 —— 长选项只显示半行：选项行量高按"控件宽 − 74px"折行、绘制按
     "控件宽 − 97px"折行，两口径差 23px，临界处会丢掉整行。已改为量高与绘制共用
     同一份 `QTextLayout` 与同一套内缩（详见 [选项裁切修复](docs/15-选项裁切修复.md)）
@@ -47,7 +75,7 @@
 | 配套版本 | 目录 | 用途 |
 |---|---|---|
 | 抽题匠 PaperForge v1.0.0 | `../PaperForge/` | 随机组卷、一轮覆盖、**导出 Word/HTML/TXT 试卷** |
-| **刷题匠 PaperDrill v1.3.4（本版）** | `./` | 实时练习、按题型练习、模拟考试、进度保留 |
+| **刷题匠 PaperDrill v1.3.8（本版）** | `./` | 实时练习、按题型练习、模拟考试、进度保留 |
 
 两版互不影响，可同时安装使用。
 
@@ -84,7 +112,32 @@
 4. **模拟考试页**：设蓝图 → 生成一轮试卷（自动校验覆盖）→ 选卷 → 开始考试 → 交卷看成绩；
 5. 关掉再打开，自动接着上次继续。
 
+> **打不开 / 提示 `Could not create temporary directory!`？**
+> 本机安全策略只信任**标准安装位置**（`%SystemRoot%`、`Program Files`、`%LOCALAPPDATA%`）
+> 里的程序；桌面/下载/用户自建目录里的程序，以普通权限运行时**不允许写
+> `%TEMP%` / `%APPDATA%`**。单文件版必须先解压到 `%TEMP%`，所以放在桌面工作区会失败。
+> 解决办法：把程序安装到 `%LOCALAPPDATA%\Programs\PaperDrill\`（本机已装好，
+> **双击桌面「刷题匠 PaperDrill」快捷方式**即可；数据仍在 `%APPDATA%\PaperDrill`，
+> 进度不迁移；更新用 `tools\install_user.ps1`）。
+> 如果必须把程序留在桌面，可用 `dist\启动刷题匠.cmd`（TEMP/APPDATA 重定向到
+> `dist\PaperDrillData`，属于另一份数据）或右键 exe →「以管理员身份运行」。
+> 详见 [启动被安全软件拦截的排查与规避](docs/17-启动被安全软件拦截的排查与规避.md)
+> 与 `dist\启动说明.txt`。
+
 详细说明见 [使用说明.md](使用说明.md)。
+
+### 本机安装 / 更新（位置策略）
+
+本机的安全策略只信任标准安装位置，因此**不要直接从桌面的 `dist\` 里双击 exe**，
+而是安装到用户目录：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\install_user.ps1
+```
+
+它会把 `dist\PaperDrill.exe` 复制到 `%LOCALAPPDATA%\Programs\PaperDrill\`，
+并创建/更新桌面快捷方式「刷题匠 PaperDrill」；进度与设置仍保存在
+`%APPDATA%\PaperDrill`（不迁移）。更新版本后重新运行一次即可。
 
 ## 界面结构（v1.3.3）
 
@@ -140,8 +193,15 @@ PaperDrill/
 ├─ samples/示例题库.*        示例题库（含 1 道「（定）」题）
 ├─ fixtures/                合成测试夹具（52 题、Word/PDF 样例）
 ├─ docs/                    需求 / 设计 / 测试报告 / 缺陷分析 / UI 改造文档
-└─ dist/PaperDrill.exe      ★ 最终交付产物
+├─ dist/PaperDrill.exe      ★ 最终交付产物（单文件）
+├─ dist/启动刷题匠.cmd       备用启动器：TEMP/APPDATA 重定向到 PaperDrillData（见 docs/17）
+├─ dist/启动说明.txt         启动与数据位置说明
+└─ dist/PaperDrillData/     备用启动器使用的进度 / 设置 / 题库库目录
 ```
+
+> 本机安装位置：`%LOCALAPPDATA%\Programs\PaperDrill\`（桌面快捷方式直达，数据在
+> `%APPDATA%\PaperDrill`；用 `tools/install_user.ps1` 安装/更新）。原因见
+> [启动被安全软件拦截的排查与规避](docs/17-启动被安全软件拦截的排查与规避.md)。
 
 ## 核心算法（一句话版）
 
@@ -169,24 +229,37 @@ PaperDrill/
 - **写入安全**：临时文件 + `os.replace` 原子替换；进度文件损坏时以空进度启动；
 - **版本兼容**：v1.2.x 的进度与配置可直接被 v1.3.x 读取（新增字段缺省为空）。
 
-## 本版验证结果（v1.3.4 实测）
+## 本版验证结果（v1.3.8 实测）
 
 | 项 | 命令 / 方式 | 结果 |
 |---|---|---|
-| 全量测试 | `python -m unittest discover -s tests` | **451 passed**（1 项按环境跳过） |
-| Qt 练习页回归 | `pytest tests\test_qt_practice.py -v` | **27 passed**（含 3 项选项裁切回归） |
-| 选项裁切复现/修复对照 | `tools\probe_option_text_clip.py --sweep`（320–900px 逐 5px 量高 vs 绘制） | 旧实现 **23 个宽度丢整行** → 修复后 **0** |
+| 全量测试 | `pytest tests`（或 `python -m unittest discover -s tests`） | **515 passed，2 skipped**（共收集 517 项；发布前已重新全量运行，0 失败） |
+| Word 题库导入回归 | `python -m unittest tests.test_word_pdf_import tests.test_import_layouts -v` | **72 passed**：判断题 `A（正确）`/`A（错误）` 按文字判定、Word 路径按选项文本还原判断题字母答案、`ACDE`（仅 4 个选项）忽略 E 不丢题、裁剪保留 `（定）`、答案全无对应选项仍按坏行报错 |
+| 真实 Word 题库实测（309 题） | `PaperDrill.exe 题库.docx` | **309 题全部导入（单选 171 / 多选 68 / 判断 70）**，0 行未导入，1 条自动修正提示（一道多选题答案 `ACDE` 中的 E 无对应选项） |
+| 本轮统计胶囊回归 | `pytest tests\test_qt_navigator.py -v` | **26 passed**（`test_restart_round_resets_scope_progress_card` 补胶囊清零断言；新增"「错题」只算本轮"与"未重新开始时保持全库累计"2 项） |
+| 本轮进度回归 | `pytest tests\test_qt_controller.py -v` | 本轮重新计数、切范围只算当前范围（v1.3.6）仍全绿 |
 | 代码检查 | `python -m ruff check src tools tests` | **All checks passed** |
-| Qt 无头自检 | `python -m paperdrill --qt-selftest --bank fixtures\样例题库.xlsx` | **ok=true，stage=done** |
-| 产物冒烟 | `dist\PaperDrill.exe --qt-selftest …` | **exit=0，ok=True**，窗口标题 v1.3.4 |
-| 产物版本 | exe 文件属性 | **1.3.4.0**（与界面、README 一致） |
-| **启动耗时** | 真实窗口就绪（v1.3.3 基线；本版未改启动路径） | 单文件 1.8–2.3 s｜本地文件夹版 1.0–1.3 s |
-| 真实题库验收 | 308 题题库：第 50 题 → 随机 → 顺序、范围往返、错题重练（空）往返、只练未做往返、重开软件 | **全部回到原题/原位**（v1.3.3 实测，逻辑未变） |
-| 外观验收 | 离屏渲染 + 真实窗口实拍（浅色 / 深色 / 1024×700 / 长选项窄窗） | 选项整行完整显示，无半行裁切 |
+| Qt 无头自检 | `python -m paperdrill --qt-selftest --bank fixtures\样例题库.xlsx` | **ok=true，stage=done**（`round_scope`：胶囊 `0/0/0` → 本轮答 1 题后 `0/1/1`） |
+| 产物冒烟 | `%LOCALAPPDATA%\Programs\PaperDrill\PaperDrill.exe --qt-selftest …` | **exit=0，ok=True**，`version=1.3.8`，`coverage_ok=true`（本机构建目录受启动策略限制，冒烟改在安装位置执行，见 [文档 21](docs/21-Word导入判断题答案与超范围答案字母.md) 第 4 节） |
+| 产物版本 | exe 文件属性 | **1.3.8.0**（与界面、README 一致） |
+| 启动兼容（本机位置策略） | 普通用户令牌运行 `%LOCALAPPDATA%\Programs\PaperDrill\PaperDrill.exe` / 桌面快捷方式 | **通过**：正常打开并加载原题库、原进度（详见 [排查记录](docs/17-启动被安全软件拦截的排查与规避.md)） |
+| 外观验收 | 无头渲染截图（示例题库，真实控件）：重新开始前 `4 / 52`、胶囊 `2/2/2`；重新开始后 `0 / 52`、胶囊 `0/0/0` | 进度卡、导览与统计胶囊同时恢复本轮口径，顶部累计不变（见 [文档 20](docs/20-重新开始本轮后统计胶囊按本轮清零.md)） |
+| **启动耗时** | 真实窗口就绪（本版未改启动与打包路径） | 单文件 1.8–2.3 s｜本地文件夹版 1.0–1.3 s |
+| 回归基线 | v1.3.4 选项裁切扫描、v1.3.5 导览恢复未答、v1.3.6 进度卡按本轮、v1.3.7 统计胶囊 | 均未回退 |
 
-四项改动的设计、数据结构与兼容性说明见
-[练习位置记忆与练习页布局改造](docs/11-练习位置记忆与练习页布局改造.md)；
-本次练习页实拍见 [docs/screenshots/11-practice-navigator.png](docs/screenshots/11-practice-navigator.png)。
+本次改动的现象、根因、设计与兼容性说明见
+[Word 导入判断题答案与超范围答案字母](docs/21-Word导入判断题答案与超范围答案字母.md)；
+上一版（v1.3.7 统计胶囊按本轮清零）见
+[重新开始本轮后统计胶囊按本轮清零](docs/20-重新开始本轮后统计胶囊按本轮清零.md)；
+上一版（v1.3.6 进度卡按本轮刷新）见
+[本范围进度按本轮刷新](docs/19-本范围进度按本轮刷新.md)，
+前后对照实拍见 [重新开始前](docs/screenshots/19-round-scope-before.png) 与
+[重新开始后](docs/screenshots/19-round-scope-after.png)。
+上一版（v1.3.5 导览恢复未答）见
+[题目导览重新开始本轮恢复未答](docs/16-题目导览重新开始本轮恢复未答.md)；
+v1.3.1 的四项布局改造说明见
+[练习位置记忆与练习页布局改造](docs/11-练习位置记忆与练习页布局改造.md)，
+练习页实拍见 [docs/screenshots/11-practice-navigator.png](docs/screenshots/11-practice-navigator.png)。
 
 界面截图（浅色 / 深色 / 答错反馈 / 考试 / 成绩）可直接看
 [Qt 界面测试报告](docs/10-Qt界面测试报告.md) 第 6 章。

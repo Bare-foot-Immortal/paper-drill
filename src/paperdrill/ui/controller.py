@@ -118,6 +118,12 @@ class UiState:
     shuffle_multiple: bool = True
     show_analysis: bool = True
     auto_next: bool = True
+    # 「本轮」口径（v1.3.5 起用于题目导览，v1.3.6 起「本范围进度」卡也用它）：
+    # 与 round_used_labels 一样只随本轮存活。点过「重新开始本轮」后 round_started=True，
+    # 导览与进度卡都只认此后作答的题；否则沿用历史进度显示。
+    # round_results：本轮每道题的作答次数，指纹 -> [答对次数, 答错次数]（不落盘）。
+    round_started: bool = False
+    round_results: dict = field(default_factory=dict)
 
     # ---- 试卷与考试
     round: "PaperRound | None" = None
@@ -332,20 +338,30 @@ class PaperDrillController(QObject):
         st.exam_result = None
         st.exam_index = 0
         st.exam_view = "config"
+        # 换题库 / 重新载入 = 新一轮：导览与进度卡回到「按历史进度显示」的默认口径
+        st.round_started = False
+        st.round_results.clear()
 
         self.settings.bank_path = raw
         self.save_settings()
         self._reset_practice_feedback("请作答（单选/判断点选即判，多选勾选后提交）")
         if restored:
-            self._emit_status(f"已恢复上次练习进度（第 {session.position} 题）"
-                              + (f"（已删减 {len(st.store.progress.excluded)} 题）"
-                                 if st.store.progress.excluded else ""))
+            message = (f"已恢复上次练习进度（第 {session.position} 题）"
+                       + (f"（已删减 {len(st.store.progress.excluded)} 题）"
+                          if st.store.progress.excluded else ""))
         else:
-            self._emit_status("题库导入成功，开始练习"
-                              + (f"（已删减 {len(st.store.progress.excluded)} 题）"
-                                 if st.store.progress.excluded else ""))
+            message = ("题库导入成功，开始练习"
+                       + (f"（已删减 {len(st.store.progress.excluded)} 题）"
+                          if st.store.progress.excluded else ""))
+        notes = []
         if result.issues:
-            self._emit_status(f"注意：有 {len(result.issues)} 行未能导入（详见题库资料页）")
+            notes.append(f"有 {len(result.issues)} 行未能导入（详见题库资料页）")
+        import_warnings = list((result.column_map or {}).get("warnings") or [])
+        if import_warnings:
+            notes.append(f"有 {len(import_warnings)} 处已自动修正（详见题库资料页）")
+        if notes:
+            message += "　｜　注意：" + "；".join(notes)
+        self._emit_status(message)
         self._refresh_all(raise_practice=True)
         return True
 
@@ -516,6 +532,8 @@ class PaperDrillController(QObject):
                               else "请先选择答案。")
             return None
         result = st.session.submit(selected)
+        round_counts = st.round_results.setdefault(item.question.fingerprint, [0, 0])
+        round_counts[0 if result.correct else 1] += 1      # 本轮导览 / 进度卡据此统计
         st.answered = True
         st.selection = set(selected)
         st.feedback, st.feedback_kind = self._feedback_of(item, result)
@@ -609,6 +627,10 @@ class PaperDrillController(QObject):
         if st.session.empty:
             self._apply_empty_state()
         else:
+            # 新一轮：题目导览与「本范围进度」都恢复未答（作答历史仍完整保留在进度里，
+            # 不影响顶栏统计 / 错题本 / 题库资料页）
+            st.round_started = True
+            st.round_results.clear()
             self._save_position()
             self._reset_practice_feedback("请作答（单选/判断点选即判，多选勾选后提交）")
         self._refresh_all(raise_practice=True)
@@ -673,11 +695,72 @@ class PaperDrillController(QObject):
         return st.session.stats()
 
     def scope_stats(self) -> dict:
+        """「本范围进度」卡的口径（环 + 已练 / 总数 + 正确率）。
+
+        * 未点过「重新开始本轮」→ 当前范围的**历史累计**（v1.3.5 及更早的行为）；
+        * 点过「重新开始本轮」→ **本轮**（重新开始之后）在当前范围的作答，与题目导览
+          同一口径，因此重新开始后卡片会立刻回到 ``0 / N``，再随本轮作答累加。
+          历史进度并未清除：顶栏「已练 / 正确率」、错题本、题库资料页仍按累计统计。
+        """
         st = self.state
         if not st.session:
             return {"total": 0, "done": 0, "right": 0, "wrong": 0, "attempts": 0,
                     "wrong_book": 0, "accuracy": 0.0, "done_rate": 0.0}
+        if st.round_started:
+            return self.round_scope_stats()
         return st.session.scope_stats()
+
+    def round_scope_stats(self) -> dict:
+        """本轮口径的范围统计：只看「重新开始本轮」之后作答过的题。
+
+        正确率 = 本轮答对次数 / 本轮作答次数（与 ``scope_stats()`` 的累计口径一致，
+        同一题本轮重复作答时计多次），已练题数 = 本轮作答过的**题目**数。
+        """
+        st = self.state
+        questions = list(st.session.questions) if st.session else []
+        qtype = st.session.qtype_filter if st.session else None
+        if qtype is not None:
+            questions = [q for q in questions if q.qtype is qtype]
+        total = len(questions)
+        done = right = wrong = wrong_book = 0
+        for question in questions:
+            counts = st.round_results.get(question.fingerprint)
+            if not counts:
+                continue
+            q_right, q_wrong = int(counts[0]), int(counts[1])
+            if q_right + q_wrong <= 0:
+                continue
+            done += 1
+            right += q_right
+            wrong += q_wrong
+            record = st.store.record_of(question) if st.store is not None else None
+            if record is not None and record.in_wrong_book:
+                wrong_book += 1
+        attempts = right + wrong
+        return {"total": total, "done": done, "right": right, "wrong": wrong,
+                "attempts": attempts, "wrong_book": wrong_book,
+                "accuracy": (right / attempts) if attempts else 0.0,
+                "done_rate": (done / total) if total else 0.0}
+
+    def question_status(self, question) -> str:
+        """题目导览里一道题的状态：``correct`` / ``wrong`` / ``todo``。
+
+        默认按**历史进度**显示该题最近一次作答结果（关闭重开后仍能看到练到哪儿）；
+        点过「重新开始本轮」后改按**本轮**显示：只有重新开始之后又作答过的题才标对/错，
+        其余一律恢复未答（灰色）。与 :meth:`scope_stats` 的「本轮」口径一致；
+        顶栏累计统计、错题本、题库资料页不受影响——历史作答并未清除。
+        """
+        st = self.state
+        record = st.store.record_of(question) if st.store is not None else None
+        if record is None or not record.done:
+            return "todo"
+        if st.round_started and question.fingerprint not in st.round_results:
+            return "todo"
+        if record.last == "right":
+            return "correct"
+        if record.last == "wrong":
+            return "wrong"
+        return "todo"
 
     def stats_line(self) -> str:
         st = self.state
@@ -705,6 +788,8 @@ class PaperDrillController(QObject):
             "name": Path(st.bank_path).stem if st.bank_path else "",
             "sheet": getattr(st.bank, "sheet", "") or "",
             "issues": [str(i) for i in getattr(st.bank, "issues", [])],
+            "warnings": [str(w) for w in
+                         ((getattr(st.bank, "column_map", {}) or {}).get("warnings") or [])],
             **stats,
             "excluded": len(st.store.progress.excluded) if st.store else 0,
             "done": live["done"],
@@ -1112,6 +1197,8 @@ class PaperDrillController(QObject):
         st.exam_result = None
         st.exam_index = 0
         st.exam_view = "config"
+        st.round_started = False
+        st.round_results.clear()
         st.session = PracticeSession(
             self.active_questions(), st.store, mode=st.session.mode,
             qtype_filter=st.session.qtype_filter,
