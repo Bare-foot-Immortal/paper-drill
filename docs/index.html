@@ -3,193 +3,692 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>刷题匠 PaperDrill · 题库练习与模拟考试</title>
-<style>
-  :root {
-    --bg: #0f1720; --card: #16212e; --fg: #e8eef5; --muted: #9fb0c3;
-    --accent: #35c1a6; --accent2: #4a90d9; --border: #24313f;
-  }
-  @media (prefers-color-scheme: light) {
-    :root { --bg: #f5f7fa; --card: #fff; --fg: #16212e; --muted: #5d7085;
-             --border: #e2e8f0; }
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--fg);
-         font: 16px/1.7 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; }
-  .wrap { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
-  header { padding: 8px 0 24px; border-bottom: 1px solid var(--border); }
-  h1 { font-size: 30px; margin: 0 0 6px; }
-  .tag { color: var(--muted); }
-  .badge { display: inline-block; margin: 12px 8px 0 0; padding: 4px 10px; font-size: 13px;
-            border: 1px solid var(--border); border-radius: 999px; color: var(--muted); }
-  h2 { font-size: 20px; margin: 36px 0 12px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-  .card h3 { margin: 0 0 6px; font-size: 16px; }
-  .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
-  .btns { display: flex; flex-wrap: wrap; gap: 12px; margin: 18px 0 6px; }
-  a.btn { display: inline-block; padding: 11px 18px; border-radius: 10px; text-decoration: none;
-           font-weight: 600; background: var(--accent); color: #06231d; }
-  a.btn.alt { background: transparent; color: var(--fg); border: 1px solid var(--border); }
-  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
-  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
-  th { color: var(--muted); font-weight: 600; }
-  code, pre { font-family: ui-monospace, Consolas, "Cascadia Mono", monospace; font-size: 13.5px; }
-  pre { background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-         padding: 14px; overflow: auto; }
-  ul { padding-left: 20px; }
-  footer { margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--border);
-            color: var(--muted); font-size: 14px; }
-  a { color: var(--accent2); }
-  img.shot { width: 100%; border: 1px solid var(--border); border-radius: 12px; margin-top: 12px; }
-</style>
+<title>刷题匠 PaperDrill｜把题库，练成底气</title>
+<meta name="description" content="刷题匠 PaperDrill 是一款离线运行的 Windows 题库练习与模拟考试工具：支持 Excel、Word、PDF、JSON 导入，实时判题、错题本、自定义组卷、真实模考，进度自动保存。v1.3.9，MIT 开源。">
+<meta name="theme-color" content="#f6f0e3">
+<meta name="color-scheme" content="light">
+<link rel="canonical" href="https://bare-foot-immortal.github.io/paper-drill/">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="assets/favicon-64.png">
+<link rel="apple-touch-icon" href="assets/app-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:site_name" content="刷题匠 PaperDrill">
+<meta property="og:title" content="刷题匠 PaperDrill｜把题库，练成底气">
+<meta property="og:description" content="把 Excel、Word、PDF 里的题目，变成每天都能坚持的练习。离线运行的 Windows 题库练习与模拟考试工具，v1.3.9 现已发布。">
+<meta property="og:url" content="https://bare-foot-immortal.github.io/paper-drill/">
+<meta property="og:image" content="https://bare-foot-immortal.github.io/paper-drill/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="刷题匠 PaperDrill：把题库，练成底气。">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="刷题匠 PaperDrill｜把题库，练成底气">
+<meta name="twitter:description" content="离线运行的 Windows 题库练习与模拟考试工具：实时判题、错题重练、整卷模考，进度自动保存。">
+<meta name="twitter:image" content="https://bare-foot-immortal.github.io/paper-drill/assets/og-cover.png">
+<link rel="preload" as="image" href="assets/img/practice-dark.webp" type="image/webp">
+<link rel="stylesheet" href="assets/site.css">
+<script>document.documentElement.classList.add('js');</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "刷题匠 PaperDrill",
+  "alternateName": "PaperDrill",
+  "softwareVersion": "1.3.9",
+  "operatingSystem": "Windows 10, Windows 11",
+  "applicationCategory": "EducationalApplication",
+  "inLanguage": "zh-CN",
+  "license": "https://opensource.org/license/mit",
+  "url": "https://bare-foot-immortal.github.io/paper-drill/",
+  "downloadUrl": "https://github.com/Bare-foot-Immortal/paper-drill/releases/latest",
+  "description": "离线运行的 Windows 题库练习与模拟考试桌面工具，支持 Excel、CSV、TXT、Word、PDF、JSON 导入，提供实时判题、错题本、自定义组卷、模拟考试与进度自动保存。",
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "CNY"}
+}
+</script>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>刷题匠 PaperDrill</h1>
-    <div class="tag">题库刷题练习 + 模拟考试桌面工具 ｜ 版本 v1.3.9 ｜ Windows 单文件程序，免安装、免联网</div>
-    <div>
-      <span class="badge">Python + Qt (PySide6)</span>
-      <span class="badge">MIT License</span>
-      <span class="badge">Windows 10/11 x64</span>
-      <span class="badge">无联网 / 无上传</span>
-      <span class="badge">启动约 2 s</span>
+<a class="skip-link" href="#main">跳到主要内容</a>
+
+<!-- 图标符号：全站内联，无外部请求 -->
+<svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4.5 20h15"/></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 4v16m0 0 5-5m-5 5-5-5"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.2 4.2L19 7"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.4 2.9 8.2 7 10 4.1-1.8 7-5.6 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 10 2 2 4-4M8 16h8"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4m-2.5-10-3 12"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 5A2.5 2.5 0 0 1 7.5 2.5H19V19H7.5A2.5 2.5 0 0 0 5 21.5v-16.5Z"/><path d="M5 19a2.5 2.5 0 0 0 2.5 2.5H19"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.2"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M4 12h16m0 0-6-6m6 6-6 6"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3Z"/></symbol>
+  </defs>
+</svg>
+
+<header class="site-header" id="top">
+  <div class="container nav-wrap">
+    <a class="brand" href="#top" aria-label="刷题匠 PaperDrill，回到页面顶部">
+      <img src="assets/app-icon.png" width="42" height="42" alt="">
+      <span class="brand-name">刷题匠</span>
+      <span class="brand-en">PaperDrill</span>
+    </a>
+    <nav class="primary-nav" id="primary-nav" aria-label="主导航">
+      <ul class="nav-links">
+        <li><a href="#tour">界面预览</a></li>
+        <li><a href="#features">功能细节</a></li>
+        <li><a href="#formats">题库格式</a></li>
+        <li><a href="#updates">更新手记</a></li>
+        <li><a href="#faq">常见问题</a></li>
+      </ul>
+      <div class="nav-actions">
+        <a class="nav-github" href="https://github.com/Bare-foot-Immortal/paper-drill" target="_blank" rel="noopener">
+          <svg class="icon" aria-hidden="true"><use href="#i-github"></use></svg><span>GitHub</span>
+        </a>
+        <a class="btn btn-primary btn-sm nav-cta" href="https://github.com/Bare-foot-Immortal/paper-drill/releases/latest" target="_blank" rel="noopener">
+          <span class="btn-icon"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg></span>免费下载
+        </a>
+      </div>
+    </nav>
+    <button class="nav-toggle" type="button" aria-controls="primary-nav" aria-expanded="false" aria-label="打开导航菜单">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- 首屏 -->
+  <section class="hero" id="home" aria-labelledby="hero-title">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <p class="hero-eyebrow">
+          <span class="release-pill"><span class="release-dot" aria-hidden="true"></span>v1.3.9 已发布</span>
+          <span class="hero-eyebrow-text">Windows 桌面工具 · 练习 × 模拟考试</span>
+        </p>
+        <h1 class="hero-title" id="hero-title">
+          <span class="hero-title-line">把题库，</span>
+          <span class="hero-title-line">练成<span class="mark">底气</span>。</span>
+        </h1>
+        <p class="hero-lead">把 Excel、Word、PDF 里的题目，变成每天都能坚持的练习。刷题匠 PaperDrill 把<strong>实时判题、错题重练、整卷模考</strong>和进度记忆，装进一个离线运行的小工具。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/Bare-foot-Immortal/paper-drill/releases/latest" target="_blank" rel="noopener">
+            <span class="btn-icon"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg></span>免费下载 Windows 版
+          </a>
+          <a class="btn btn-ghost" href="#tour">先看真实界面<svg class="icon" aria-hidden="true"><use href="#i-arrow-down"></use></svg></a>
+        </div>
+        <ul class="hero-meta" aria-label="版本与运行环境">
+          <li>v1.3.9</li>
+          <li>Windows 10 / 11 x64</li>
+          <li>单文件约 40 MB</li>
+          <li>MIT 开源</li>
+        </ul>
+      </div>
+
+      <div class="hero-visual">
+        <figure class="hero-art">
+          <div class="hero-window">
+            <img src="assets/img/practice-dark.webp" width="2400" height="1560" alt="深色主题的刷题匠练习界面：第 31 题多选题作答正确，正确选项标绿，右侧显示本轮 60% 进度与按对错着色的题目导览。" fetchpriority="high" decoding="async">
+          </div>
+          <div class="float-card float-saved" aria-hidden="true">
+            <span class="float-icon"><svg class="icon"><use href="#i-check"></use></svg></span>
+            <span class="float-text">
+              <span class="float-title">进度已自动保存</span>
+              <span class="float-desc">下次打开，接着第 31 题</span>
+            </span>
+          </div>
+          <div class="float-card float-book" aria-hidden="true">
+            <span class="float-icon"><svg class="icon"><use href="#i-book"></use></svg></span>
+            <span class="float-text">
+              <span class="float-title">错题本 · 当前 5 道</span>
+              <span class="float-desc">答错自动收录，练对自动移出</span>
+            </span>
+          </div>
+          <figcaption class="hero-caption"><span class="caption-dot" aria-hidden="true"></span>真实界面 · 深色主题 · 示例题库演示</figcaption>
+        </figure>
+      </div>
     </div>
-  </header>
+  </section>
 
-  <div class="btns">
-    <a class="btn" href="https://github.com/Bare-foot-Immortal/paper-drill/releases/latest">下载 PaperDrill.exe（Release）</a>
-    <a class="btn alt" href="https://github.com/Bare-foot-Immortal/paper-drill">浏览源码</a>
-    <a class="btn alt" href="https://github.com/Bare-foot-Immortal/paper-drill/actions">构建记录（CI）</a>
+  <!-- 四个核心事实 -->
+  <section class="trust-strip" aria-label="核心特性速览">
+    <div class="container trust-grid">
+      <div class="trust-item">
+        <span class="trust-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg></span>
+        <div class="trust-copy"><strong>离线可用</strong><span>无联网 · 无上传</span></div>
+      </div>
+      <div class="trust-item">
+        <span class="trust-icon"><svg class="icon" aria-hidden="true"><use href="#i-file"></use></svg></span>
+        <div class="trust-copy"><strong>单文件运行</strong><span>免安装 · 约 40 MB</span></div>
+      </div>
+      <div class="trust-item">
+        <span class="trust-icon"><svg class="icon" aria-hidden="true"><use href="#i-list"></use></svg></span>
+        <div class="trust-copy"><strong>三种题型</strong><span>单选 · 多选 · 判断</span></div>
+      </div>
+      <div class="trust-item">
+        <span class="trust-icon"><svg class="icon" aria-hidden="true"><use href="#i-code"></use></svg></span>
+        <div class="trust-copy"><strong>MIT 开源</strong><span>源码公开 · 可审计</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 01 界面流程 -->
+  <section class="section tour" id="tour">
+    <div class="container">
+      <header class="section-head reveal">
+        <div>
+          <p class="kicker"><span class="kicker-no">01</span><span>走一遍真实流程</span><span class="kicker-line" aria-hidden="true"></span></p>
+          <h2>从第一题，<br>到上考场。</h2>
+        </div>
+        <p class="lede">不是功能清单，是每天打开软件后真正会看到的界面。顺着五个页签走一遍：先练会，再考一次，最后把每一道错题看明白。</p>
+      </header>
+
+      <div class="tour-shell reveal" data-tabs>
+        <div class="tour-tabs" role="tablist" aria-label="界面预览" aria-orientation="vertical">
+          <button class="tour-tab" type="button" role="tab" id="tour-tab-practice" aria-controls="tour-panel-practice" aria-selected="true" tabindex="0">
+            <span class="tour-num" aria-hidden="true">01</span>
+            <span class="tour-tab-copy"><span class="tour-tab-title">即时练习</span><span class="tour-tab-desc">点选就判，解析马上到眼前</span></span>
+          </button>
+          <button class="tour-tab" type="button" role="tab" id="tour-tab-paper" aria-controls="tour-panel-paper" aria-selected="false" tabindex="-1">
+            <span class="tour-num" aria-hidden="true">02</span>
+            <span class="tour-tab-copy"><span class="tour-tab-title">自由组卷</span><span class="tour-tab-desc">题型、题量、分值，由你定</span></span>
+          </button>
+          <button class="tour-tab" type="button" role="tab" id="tour-tab-exam" aria-controls="tour-panel-exam" aria-selected="false" tabindex="-1">
+            <span class="tour-num" aria-hidden="true">03</span>
+            <span class="tour-tab-copy"><span class="tour-tab-title">模拟考试</span><span class="tour-tab-desc">不提示对错，像真考一样</span></span>
+          </button>
+          <button class="tour-tab" type="button" role="tab" id="tour-tab-result" aria-controls="tour-panel-result" aria-selected="false" tabindex="-1">
+            <span class="tour-num" aria-hidden="true">04</span>
+            <span class="tour-tab-copy"><span class="tour-tab-title">成绩复盘</span><span class="tour-tab-desc">总分、薄弱项与逐题解析</span></span>
+          </button>
+          <button class="tour-tab" type="button" role="tab" id="tour-tab-library" aria-controls="tour-panel-library" aria-selected="false" tabindex="-1">
+            <span class="tour-num" aria-hidden="true">05</span>
+            <span class="tour-tab-copy"><span class="tour-tab-title">题库资料</span><span class="tour-tab-desc">构成、进度与最近题库一目了然</span></span>
+          </button>
+        </div>
+
+        <div class="tour-stage">
+          <div class="tour-frame">
+            <div class="tour-panel" id="tour-panel-practice" role="tabpanel" aria-labelledby="tour-tab-practice" tabindex="0">
+              <img src="assets/img/practice-light.webp" width="2400" height="1560" alt="浅色主题的即时练习界面：多选题选对后，A、B、C 选项标绿并显示正确答案与解析，右侧是本轮进度和题目导览。" loading="lazy" decoding="async">
+              <div class="tour-info">
+                <div class="panel-copy">
+                  <span class="panel-tag">练习模式</span>
+                  <h3>选完这一题，就知道哪里没掌握。</h3>
+                </div>
+                <ul class="panel-points">
+                  <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>单选与判断点选即判，多选提交判</span></li>
+                  <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>立即标出正确答案、你的作答与解析</span></li>
+                  <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>本轮答对 / 答错 / 错题实时更新，历史累计单独保留</span></li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="tour-panel" id="tour-panel-paper" role="tabpanel" aria-labelledby="tour-tab-paper" tabindex="0" hidden>
+              <img src="assets/img/exam-setup.webp" width="2400" height="1560" alt="模拟考试组卷界面：每卷设置单选 20、多选 10、判断 10，共 40 题、满分 50 分，覆盖校验显示题库 52 题全部覆盖。" loading="lazy" decoding="async">
+              <div class="tour-info">
+                <div class="panel-copy">
+                  <span class="panel-tag">试卷蓝图</span>
+                  <h3>想怎么考，就怎么组。</h3>
+                </div>
+                <ul class="panel-points">
+                  <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>每种题型各出多少、每题多少分，都由你设</span></li>
+                  <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>自动计算一轮需要几张试卷，覆盖校验一眼可见</span></li>
+                  <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>末卷不足时自动补题，一轮下来覆盖全部题目</span></li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="tour-panel" id="tour-panel-exam" role="tabpanel" aria-labelledby="tour-tab-exam" tabindex="0" hidden>
+              <img src="assets/img/exam-run.webp" width="2400" height="1560" alt="模拟考试作答界面：第 15 题已选中一个选项，左侧 1 至 15 题显示为已答，作答期间不显示对错。" loading="lazy" decoding="async">
+              <div class="tour-info">
+                <div class="panel-copy">
+                  <span class="panel-tag">模拟考试</span>
+                  <h3>这一段，只专注答题。</h3>
+                </div>
+                <ul class="panel-points">
+                  <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>作答期间不提示对错，交卷后统一评分</span></li>
+                  <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>题号方格只区分当前、已答、未答</span></li>
+                  <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>支持上一题、下一题与清除本题作答</span></li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="tour-panel" id="tour-panel-result" role="tabpanel" aria-labelledby="tour-tab-result" tabindex="0" hidden>
+              <img src="assets/img/exam-result.webp" width="2400" height="1560" alt="模拟考试成绩页：A 卷 41 / 50 分、正确率 82.5%，显示各题型得分、逐题明细与题目解析。" loading="lazy" decoding="async">
+              <div class="tour-info">
+                <div class="panel-copy">
+                  <span class="panel-tag">成绩报告</span>
+                  <h3>交卷不是结束，是复盘的开始。</h3>
+                </div>
+                <ul class="panel-points">
+                  <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>总分、正确率、各题型得分一目了然</span></li>
+                  <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>正确、错误、未答分开统计</span></li>
+                  <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>点开逐题明细，回看题干、你的作答与解析</span></li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="tour-panel" id="tour-panel-library" role="tabpanel" aria-labelledby="tour-tab-library" tabindex="0" hidden>
+              <img src="assets/img/library.webp" width="2400" height="1560" alt="题库资料界面：显示当前题库 52 题的题型构成、已练 31 题、正确率 83.9% 和最近使用的题库列表。" loading="lazy" decoding="async">
+              <div class="tour-info">
+                <div class="panel-copy">
+                  <span class="panel-tag">题库资料</span>
+                  <h3>题库练到哪，心里有数。</h3>
+                </div>
+                <ul class="panel-points">
+                  <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>当前题库的题型构成与累计正确率</span></li>
+                  <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>最近使用的题库一键切换，也能扫描文件夹</span></li>
+                  <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>可按题库删减不想练的题，不改原始文件</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <p class="tour-disclaimer">界面截图为 v1.3.9 真实控件渲染，使用仓库自带的合成示例题库；成绩与进度为演示数据。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 功能细节 -->
+  <section class="section features" id="features">
+    <div class="container">
+      <header class="section-head section-head--dark reveal">
+        <div>
+          <p class="kicker"><span class="kicker-no">02</span><span>为坚持而做的细节</span><span class="kicker-line" aria-hidden="true"></span></p>
+          <h2>把「坐下来练一会儿」，<br>变得容易一点。</h2>
+        </div>
+        <p class="lede">少一点打断，多一点确定感。每个细节，都围绕一件小事——让你更愿意打开下一轮。</p>
+      </header>
+
+      <div class="feature-grid">
+        <article class="bento bento--memory reveal">
+          <div class="bento-main">
+            <div class="bento-copy">
+              <span class="bento-tag">进度记忆</span>
+              <h3>进度，<br>不用手动记。</h3>
+              <p>每答一题即时保存。用题目指纹定位，题库增删、改名、换目录，内容没变的题仍能续上进度；练习模式和范围，还会分别记住你上次停下的位置。</p>
+            </div>
+            <div class="memory-visual" aria-hidden="true">
+              <div class="mini-ring"><div class="mini-ring-copy"><strong>60%</strong><span>31 / 52 题</span></div></div>
+              <div class="memory-status"><span class="memory-saved"><i></i>已自动保存</span><strong>第 31 题</strong></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="bento bento--mistakes reveal" style="--delay:90ms">
+          <span class="bento-tag">错题本</span>
+          <h3>错一道，<br>就多拿下一道。</h3>
+          <p>答错自动收录，练对自动移出，练习和考试都算数。想集中攻薄弱项，就切到「错题重练」，把不会的题单独拎出来反复磨。</p>
+          <div class="mistake-visual" aria-hidden="true">
+            <div class="mastery-flow">
+              <span class="flow-node flow-node--wrong">× 答错</span>
+              <svg class="icon flow-arrow"><use href="#i-arrow-right"></use></svg>
+              <span class="flow-node flow-node--book"><svg class="icon"><use href="#i-book"></use></svg>错题本</span>
+              <svg class="icon flow-arrow"><use href="#i-arrow-right"></use></svg>
+              <span class="flow-node flow-node--right">✓ 掌握</span>
+            </div>
+            <p class="flow-note">答对后自动移出错题本，薄弱项越练越少。</p>
+          </div>
+        </article>
+
+        <article class="bento bento--modes reveal">
+          <span class="bento-tag">练习模式</span>
+          <h3>今天想怎么练，<br>就怎么练。</h3>
+          <p>四种练习节奏随时切换，还能与「只练单选 / 多选 / 判断」自由叠加。</p>
+          <div class="mode-cloud" role="group" aria-label="四种练习模式">
+            <span class="mode-chip mode-chip--active">顺序练习</span>
+            <span class="mode-chip">随机练习</span>
+            <span class="mode-chip">错题重练</span>
+            <span class="mode-chip">只练未做</span>
+          </div>
+        </article>
+
+        <article class="bento bento--exclude reveal" style="--delay:90ms">
+          <span class="bento-tag">题库删减</span>
+          <h3>不想练的题，<br>可以轻轻拿掉。</h3>
+          <p>把不想练的题暂时移出：练习、错题本和组卷都会跳过它，但原始题库文件一分不改，想练时随时恢复。</p>
+          <div class="exclude-visual" aria-hidden="true">
+            <span class="exclude-pill exclude-pill--off">− 移出题库</span>
+            <span class="exclude-equ arrow">⇄</span>
+            <span class="exclude-pill exclude-pill--on">↺ 随时恢复</span>
+          </div>
+          <p class="bento-note">只是记住你的选择，不是删除题目。</p>
+        </article>
+
+        <article class="bento bento--keys reveal" style="--delay:180ms">
+          <span class="bento-tag">键盘流</span>
+          <h3>手不离键盘，<br>题不停。</h3>
+          <p>选答案、提交、翻题、交卷都有快捷键，页面底部还常驻一条提示栏，忘了偷看一眼就好。</p>
+          <div class="keys" aria-hidden="true">
+            <span class="key">1–8</span><span class="key">Enter</span><span class="key">←</span><span class="key">→</span><span class="key">F5</span><span class="key">F9</span>
+          </div>
+          <p class="bento-note">F5 生成试卷 · F9 交卷 · Enter 提交或下一题</p>
+        </article>
+      </div>
+
+      <div class="feature-foot reveal">
+        <span class="feature-foot-label">还有这些顺手的小事</span>
+        <span class="detail-chip">深色 / 浅色 / 跟随系统</span>
+        <span class="detail-chip">高 DPI 缩放</span>
+        <span class="detail-chip">最近 30 次考试成绩</span>
+        <span class="detail-chip">窗口与任务栏图标</span>
+        <span class="detail-chip">多题库快速切换</span>
+        <span class="detail-chip">用户级安装脚本</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 题库格式 -->
+  <section class="section formats" id="formats">
+    <div class="container">
+      <header class="section-head reveal">
+        <div>
+          <p class="kicker"><span class="kicker-no">03</span><span>题库导入</span><span class="kicker-line" aria-hidden="true"></span></p>
+          <h2>你手里的题库，<br>不必先改得整整齐齐。</h2>
+        </div>
+        <p class="lede">从 Excel、Word、PDF 到 JSON，刷题匠尽量顺着你已有的题库格式来：列名同义词、不同列顺序、前置标题行，都有办法读。</p>
+      </header>
+
+      <div class="format-lab reveal" data-tabs>
+        <div class="format-tabs" role="tablist" aria-label="题库格式">
+          <button class="format-tab" type="button" role="tab" id="format-tab-excel" aria-controls="format-panel-excel" aria-selected="true" tabindex="0">
+            <span class="format-badge format-badge--excel" aria-hidden="true">XLS</span>
+            <span class="format-tab-copy"><strong>Excel / CSV / TXT</strong><span>.xlsx · .xlsm · .csv · .txt</span></span>
+          </button>
+          <button class="format-tab" type="button" role="tab" id="format-tab-word" aria-controls="format-panel-word" aria-selected="false" tabindex="-1">
+            <span class="format-badge format-badge--word" aria-hidden="true">W</span>
+            <span class="format-tab-copy"><strong>Word</strong><span>.docx · .docm</span></span>
+          </button>
+          <button class="format-tab" type="button" role="tab" id="format-tab-pdf" aria-controls="format-panel-pdf" aria-selected="false" tabindex="-1">
+            <span class="format-badge format-badge--pdf" aria-hidden="true">PDF</span>
+            <span class="format-tab-copy"><strong>PDF</strong><span>文本型 .pdf</span></span>
+          </button>
+          <button class="format-tab" type="button" role="tab" id="format-tab-json" aria-controls="format-panel-json" aria-selected="false" tabindex="-1">
+            <span class="format-badge format-badge--json" aria-hidden="true">{ }</span>
+            <span class="format-tab-copy"><strong>JSON</strong><span>.json</span></span>
+          </button>
+        </div>
+
+        <div class="format-panels">
+          <div class="format-panel" id="format-panel-excel" role="tabpanel" aria-labelledby="format-tab-excel" tabindex="0">
+            <div class="format-detail">
+              <p class="format-overline">Excel · CSV · TXT</p>
+              <h3>一张表，或整个工作簿，<br>都读得懂。</h3>
+              <ul class="format-list">
+                <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span><strong>标准列头</strong>：<code>题型 | 题目标题 | 选项A…选项H | 解析 | 答案</code>。列名支持同义词，列顺序不限，表头可以出现在前 20 行内。</span></li>
+                <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span><strong>单列选项版式</strong>：<code>序号 | 题型 | 试题正文 | 试题选项 | 试题答案</code>。选项写在一列里，用分号分隔，字母可写可不写，例如 <code>A、F15;B、F25</code>。</span></li>
+                <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span><strong>多工作表自动合并</strong><span class="version-chip">v1.3.9</span>：同一工作簿按题型分成多张工作表也能一次导入；说明页自动跳过，同题型拆表的题号保持连续唯一。</span></li>
+              </ul>
+            </div>
+            <div class="specimen specimen--excel" aria-hidden="true">
+              <p class="specimen-label">多工作表实测 · v1.3.9</p>
+              <div class="sheet-stack">
+                <div class="sheet-layer sheet-layer--back"><span class="sheet-kind">判断</span></div>
+                <div class="sheet-layer sheet-layer--mid"><span class="sheet-kind">多选</span></div>
+                <div class="sheet-layer sheet-layer--front">
+                  <div class="sheet-layer-head"><span class="xls-mark">XLSX</span><span class="sheet-kind sheet-kind--front">单选</span></div>
+                  <div class="sheet-cols"><span>A</span><span>B</span><span>C</span><span>D</span></div>
+                  <div class="sheet-skeleton">
+                    <i></i><i></i><i></i><i></i>
+                    <i></i><i></i><i></i><i></i>
+                    <i></i><i></i><i></i><i></i>
+                  </div>
+                </div>
+              </div>
+              <div class="merge-flow"><span class="merge-line"></span><span class="merge-label"><svg class="icon"><use href="#i-arrow-down"></use></svg>自动合并</span></div>
+              <div class="merge-total"><strong>600</strong><span>题 · 全部导入</span></div>
+              <div class="merge-breakdown"><span>单选 240</span><span>多选 120</span><span>判断 240</span></div>
+            </div>
+          </div>
+
+          <div class="format-panel" id="format-panel-word" role="tabpanel" aria-labelledby="format-tab-word" tabindex="0" hidden>
+            <div class="format-detail">
+              <p class="format-overline">Word · .docx</p>
+              <h3>表格能读，<br>分行的文本也能读。</h3>
+              <ul class="format-list">
+                <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span><strong>两种版式</strong>：表格型沿用标准列头；段落文本型支持题干、选项、答案分行排列。</span></li>
+                <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span><strong>括号答案也认</strong>：答案可以写在题干括号里，例如 <code>（C）</code>、<code>（BCE）</code>、<code>（√）</code>。</span></li>
+                <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span><strong>更懂「口语化」答案</strong><span class="version-chip">v1.3.8</span>：判断题写成 <code>A（正确）</code> / <code>B（错误）</code> 时按括号里的文字判定；选择题超出选项范围的字母只忽略该字母并提示，例如只有 A–D 时 <code>ACDE</code> 按 <code>ACD</code> 收录。</span></li>
+              </ul>
+              <p class="format-proof"><strong>实测：</strong>一份 309 题的真实 Word 题库，单选 171 / 多选 68 / 判断 70，全部导入。</p>
+            </div>
+            <div class="specimen specimen--word" aria-hidden="true">
+              <p class="specimen-label">段落文本型 · 示例</p>
+              <div class="doc-paper">
+                <div class="doc-head"><span class="doc-chip">DOCX</span><span>第 1 题 · 单选题</span></div>
+                <p class="doc-stem">1. 钢筋绑扎作业开始前，应当首先完成的工作是（ <mark>A</mark> ）</p>
+                <p>A. 完成专项方案审批与安全技术交底</p>
+                <p>B. 先行安排材料进场验收</p>
+                <p>C. 直接组织班组开始作业</p>
+                <p>D. 等待建设单位口头同意</p>
+                <div class="doc-answer"><span>答案：A</span><small>解析：见相关施工规范。</small></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="format-panel" id="format-panel-pdf" role="tabpanel" aria-labelledby="format-tab-pdf" tabindex="0" hidden>
+            <div class="format-detail">
+              <p class="format-overline">PDF · 文本型</p>
+              <h3>先读段落，<br>再用多空格分列兜底。</h3>
+              <ul class="format-list">
+                <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span><strong>面向文本型 PDF</strong>：直接读取 PDF 的文本层，先按段落解析，再用「多空格分列」兜底。</span></li>
+                <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span><strong>扫描件不支持</strong>：纯图片扫描件没有可读取的文本层，无法自动识别成题目。</span></li>
+                <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span><strong>先导入再检查</strong>：无法解析的行不会进入题库，并会给出「行号 + 原因 + 题干片段」，方便回到原文件修正。</span></li>
+              </ul>
+              <p class="format-proof format-proof--warm"><strong>小提示：</strong>遇到扫描版，请先做 OCR，或向题库提供方索取可编辑版本。</p>
+            </div>
+            <div class="specimen specimen--pdf" aria-hidden="true">
+              <p class="specimen-label">先在文件里「认出文字」</p>
+              <div class="pdf-sheet">
+                <div class="pdf-sheet-head"><span class="pdf-mark">PDF</span><span class="pdf-page-no">第 1 页</span></div>
+                <div class="pdf-lines"><i style="width:88%"></i><i style="width:96%"></i><i style="width:72%"></i><i style="width:90%"></i><i style="width:58%"></i></div>
+                <div class="pdf-highlight"><svg class="icon"><use href="#i-check"></use></svg>文本层可读取</div>
+              </div>
+              <div class="pdf-compare">
+                <span class="pdf-yes"><svg class="icon"><use href="#i-check"></use></svg>文本型 PDF</span>
+                <span class="pdf-no">× 扫描图片型</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="format-panel" id="format-panel-json" role="tabpanel" aria-labelledby="format-tab-json" tabindex="0" hidden>
+            <div class="format-detail">
+              <p class="format-overline">JSON · .json</p>
+              <h3>中文字段、English keys，<br>都行。</h3>
+              <ul class="format-list">
+                <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span><strong>中文键</strong>：<code>题型</code>、<code>题目标题</code>、<code>选项A…</code> 等，和表格列头一一对应。</span></li>
+                <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span><strong>英文键</strong>：<code>type</code>、<code>stem</code>、<code>optionA…</code> 也可以，适合程序直接导出。</span></li>
+                <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span><strong>无需手工转表格</strong>：已经结构化的题库，存成 JSON 就能交给刷题匠读。</span></li>
+              </ul>
+            </div>
+            <div class="specimen specimen--json" aria-hidden="true">
+              <div class="json-window">
+                <div class="json-head"><span class="json-dots"><i></i><i></i><i></i></span><span>题库.json</span></div>
+                <pre class="json-code"><span class="j-brace">{</span>
+  <span class="j-key">"题型"</span><span class="j-punc">:</span> <span class="j-str">"单选题"</span><span class="j-punc">,</span>
+  <span class="j-key">"题目标题"</span><span class="j-punc">:</span> <span class="j-str">"……"</span><span class="j-punc">,</span>
+  <span class="j-key">"选项A"</span><span class="j-punc">:</span> <span class="j-str">"……"</span><span class="j-punc">,</span>
+  <span class="j-key">"答案"</span><span class="j-punc">:</span> <span class="j-str">"D"</span>
+<span class="j-brace">}</span></pre>
+              </div>
+              <div class="json-alt"><span class="json-check"><svg class="icon"><use href="#i-check"></use></svg>中文键</span><span class="json-check"><svg class="icon"><use href="#i-check"></use></svg>English keys</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="format-foot reveal">
+        <p><svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg><span>旧版 <code>.xls</code> / <code>.doc</code> 请先另存为 <code>.xlsx</code> / <code>.docx</code>。题库文件只会被读取，不会被改写；更多细节见 <a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/06-Word与PDF题库导入说明.md" target="_blank" rel="noopener">题库导入说明<svg class="icon icon-sm" aria-hidden="true"><use href="#i-external"></use></svg></a>。</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 更新手记 -->
+  <section class="section updates" id="updates">
+    <div class="container">
+      <header class="section-head reveal">
+        <div>
+          <p class="kicker"><span class="kicker-no">04</span><span>更新手记</span><span class="kicker-line" aria-hidden="true"></span></p>
+          <h2>一直在磨的，<br>是不丢题，也不糊涂。</h2>
+        </div>
+        <p class="lede">v1.3.x 系列把功夫花在那些「平时不注意，遇到就糟心」的地方。最近三版，都在解决具体的问题。</p>
+      </header>
+
+      <div class="update-list reveal">
+        <article class="update-row update-row--latest">
+          <div class="update-version"><strong>v1.3.9</strong><span class="update-tag update-tag--latest">最新 · Excel 导入</span></div>
+          <div class="update-body">
+            <h3>Excel 多工作表，一次全部导入。</h3>
+            <p>同一工作簿按题型拆成多张工作表时，不再只读第一张。实测一份包含单选 240、多选 120、判断 240 的工作簿，<strong>600 题全部导入</strong>；同题型拆表的题号连续唯一，坏行提示也会写明所属工作表。</p>
+          </div>
+          <a class="update-link" href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/22-多工作表Excel题库合并导入.md" target="_blank" rel="noopener">技术记录<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+        </article>
+
+        <article class="update-row">
+          <div class="update-version"><strong>v1.3.8</strong><span class="update-tag">Word 导入</span></div>
+          <div class="update-body">
+            <h3>Word 题库导入，不再莫名丢题。</h3>
+            <p>判断题答案写成 <code>A（正确）</code> / <code>B（错误）</code> 时，按括号里的文字判定；选择题答案含没有对应选项的字母时，只忽略该字母并给出「已自动修正」提示。<strong>一份 309 题的真实 Word 题库全部导入</strong>（单选 171 / 多选 68 / 判断 70）。</p>
+          </div>
+          <a class="update-link" href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/21-Word导入判断题答案与超范围答案字母.md" target="_blank" rel="noopener">技术记录<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+        </article>
+
+        <article class="update-row">
+          <div class="update-version"><strong>v1.3.7</strong><span class="update-tag">本轮统计</span></div>
+          <div class="update-body">
+            <h3>重新开始本轮，统计口径终于一致。</h3>
+            <p>点下「重新开始本轮」后，题目导览、本范围进度、以及「答对 / 答错 / 错题」三个统计胶囊一起回到新一轮的起点，不再残留上一轮的数字；与此同时，<strong>顶部历史累计、错题本与题库资料仍完整保留</strong>。</p>
+          </div>
+          <a class="update-link" href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/20-重新开始本轮后统计胶囊按本轮清零.md" target="_blank" rel="noopener">技术记录<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+        </article>
+      </div>
+
+      <div class="update-foot reveal">
+        <a class="btn btn-outline" href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/CHANGELOG.md" target="_blank" rel="noopener">查看完整更新日志<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 常见问题 -->
+  <section class="section faq" id="faq" aria-labelledby="faq-title">
+    <div class="container faq-layout">
+      <div class="faq-intro reveal">
+        <p class="kicker"><span class="kicker-no">05</span><span>常见问题</span><span class="kicker-line" aria-hidden="true"></span></p>
+        <h2 id="faq-title">下载之前，<br>你可能想知道。</h2>
+        <p class="faq-lede">关于隐私、安装、计分和进度，先把常见疑问说清楚。还有别的细节，可以直接读<a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/使用说明.md" target="_blank" rel="noopener">使用说明<svg class="icon icon-sm" aria-hidden="true"><use href="#i-external"></use></svg></a>。</p>
+      </div>
+
+      <div class="faq-list reveal">
+        <details class="faq-item" open>
+          <summary>数据会上传到云端吗？<span class="faq-icon" aria-hidden="true"></span></summary>
+          <div class="faq-answer"><p>不会。刷题匠离线运行，无联网、无上传。练习进度、考试记录和界面设置都保存在本机 <code>%APPDATA%\PaperDrill\</code> 目录下，不经过任何服务器。</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>安装麻烦吗？需要先装 Python 吗？<span class="faq-icon" aria-hidden="true"></span></summary>
+          <div class="faq-answer"><p>不需要。发布版是 Windows 10/11 x64 单文件程序，体积约 40 MB，从 Releases 下载后运行即可。若企业设备策略限制程序从临时目录启动，可按<a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/17-启动被安全软件拦截的排查与规避.md" target="_blank" rel="noopener">运行环境说明<svg class="icon icon-sm" aria-hidden="true"><use href="#i-external"></use></svg></a>使用随包提供的用户级安装脚本，装到 <code>%LOCALAPPDATA%</code>。</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>多选题怎么算分？<span class="faq-icon" aria-hidden="true"></span></summary>
+          <div class="faq-answer"><p>练习时多选题勾选后提交，答对判对。模拟考试中多选题不设部分分，未作答的题按错误计分，并在成绩页单独列为「未答」，方便区分「不会」和「没来得及」。</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>扫描版 PDF、旧版 .xls / .doc 能直接导入吗？<span class="faq-icon" aria-hidden="true"></span></summary>
+          <div class="faq-answer"><p>PDF 读取的是文本层，纯图片扫描件暂不支持；遇到扫描版请先做 OCR。Excel 97-2003 的 <code>.xls</code> 和 Word 97-2003 的 <code>.doc</code> 也请先另存为 <code>.xlsx</code> / <code>.docx</code>。无法解析的行会被单独提示行号、原因与题干片段，不会悄悄混进题库。</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>中途关闭软件，进度会丢吗？<span class="faq-icon" aria-hidden="true"></span></summary>
+          <div class="faq-answer"><p>练习进度每答一题即时落盘，关闭再打开会停在上次那道题。顺序、随机、错题重练、只练未做等模式和范围还会分别记住位置。需要注意的是：模拟考试只有交卷后才计分并写入历史成绩，未交卷的考试作答不会保留。</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>支持哪些系统？手机能用吗？<span class="faq-icon" aria-hidden="true"></span></summary>
+          <div class="faq-answer"><p>当前发布的是 Windows 10/11 x64 桌面版，手机端暂未提供。软件以 MIT 协议开源，源码采用 Python + Qt（PySide6），欢迎查看、审计或参与改进。</p></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- 最终下载 -->
+  <section class="closing" aria-labelledby="closing-title">
+    <div class="container">
+      <div class="cta-card reveal">
+        <div class="cta-copy">
+          <p class="kicker kicker--onDark"><span class="kicker-no">开始</span><span>下一轮，就在今天</span></p>
+          <h2 id="closing-title">下一轮，<br>从<span>第一题</span>开始。</h2>
+          <p class="cta-lead">下载即用。不用装 Python，不用注册账号，也不用把题库交给任何服务器。你的题目、你的进度，都留在你的电脑里。</p>
+          <div class="cta-actions">
+            <a class="btn btn-gold" href="https://github.com/Bare-foot-Immortal/paper-drill/releases/latest" target="_blank" rel="noopener"><span class="btn-icon btn-icon--dark"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg></span>下载 PaperDrill.exe</a>
+            <a class="btn btn-on-dark" href="https://github.com/Bare-foot-Immortal/paper-drill" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-github"></use></svg>浏览源码</a>
+          </div>
+          <p class="cta-meta">最新版 v1.3.9 · Windows 10/11 x64 · 约 40 MB · MIT License</p>
+        </div>
+        <div class="start-ticket" role="group" aria-label="三步开始使用">
+          <div class="ticket-head"><strong>开始使用</strong><span>3 STEPS</span></div>
+          <ol class="ticket-steps">
+            <li><span class="step-no">01</span><div><strong>下载并运行</strong><small>PaperDrill.exe · 无需安装 Python</small></div></li>
+            <li><span class="step-no">02</span><div><strong>导入你的题库</strong><small>选择文件，或直接拖进窗口</small></div></li>
+            <li><span class="step-no">03</span><div><strong>开始第一轮练习</strong><small>进度自动保存，下次接着来</small></div></li>
+          </ol>
+          <div class="ticket-foot"><span>刷题匠 PaperDrill</span><span class="ticket-bars" aria-hidden="true"></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-main">
+      <div class="footer-brand">
+        <a class="brand brand--footer" href="#top" aria-label="刷题匠 PaperDrill，回到页面顶部">
+          <img src="assets/app-icon.png" width="44" height="44" alt="">
+          <span class="brand-name">刷题匠</span><span class="brand-en">PaperDrill</span>
+        </a>
+        <p class="footer-tagline">把题库，练成底气。</p>
+        <p class="footer-desc">一个专注练习与模拟考试的 Windows 桌面工具。离线运行、进度自动保存、源码以 MIT 协议开放。</p>
+      </div>
+      <div class="footer-groups">
+        <div class="footer-group">
+          <h3>了解产品</h3>
+          <ul>
+            <li><a href="#tour">界面预览</a></li>
+            <li><a href="#features">功能细节</a></li>
+            <li><a href="#formats">题库格式</a></li>
+            <li><a href="#updates">更新手记</a></li>
+            <li><a href="#faq">常见问题</a></li>
+          </ul>
+        </div>
+        <div class="footer-group">
+          <h3>下载与文档</h3>
+          <ul>
+            <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/releases/latest" target="_blank" rel="noopener">下载最新版<svg class="icon icon-sm" aria-hidden="true"><use href="#i-external"></use></svg></a></li>
+            <li><a href="https://github.com/Bare-foot-Immortal/paper-drill" target="_blank" rel="noopener">GitHub 仓库<svg class="icon icon-sm" aria-hidden="true"><use href="#i-external"></use></svg></a></li>
+            <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/使用说明.md" target="_blank" rel="noopener">使用说明<svg class="icon icon-sm" aria-hidden="true"><use href="#i-external"></use></svg></a></li>
+            <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/CHANGELOG.md" target="_blank" rel="noopener">完整更新日志<svg class="icon icon-sm" aria-hidden="true"><use href="#i-external"></use></svg></a></li>
+            <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/tree/main/docs" target="_blank" rel="noopener">技术文档 01–22<svg class="icon icon-sm" aria-hidden="true"><use href="#i-external"></use></svg></a></li>
+          </ul>
+        </div>
+        <div class="footer-group">
+          <h3>开发者</h3>
+          <ul>
+            <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/actions" target="_blank" rel="noopener">构建记录（CI）<svg class="icon icon-sm" aria-hidden="true"><use href="#i-external"></use></svg></a></li>
+            <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/LICENSE" target="_blank" rel="noopener">MIT License<svg class="icon icon-sm" aria-hidden="true"><use href="#i-external"></use></svg></a></li>
+            <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/README.md" target="_blank" rel="noopener">README 与测试说明<svg class="icon icon-sm" aria-hidden="true"><use href="#i-external"></use></svg></a></li>
+            <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/17-启动被安全软件拦截的排查与规避.md" target="_blank" rel="noopener">运行环境说明<svg class="icon icon-sm" aria-hidden="true"><use href="#i-external"></use></svg></a></li>
+            <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/issues" target="_blank" rel="noopener">问题反馈<svg class="icon icon-sm" aria-hidden="true"><use href="#i-external"></use></svg></a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 刷题匠 PaperDrill · 以 MIT License 开源</p>
+      <p>软件按「现状」提供，不提供任何担保；请自行确保导入的题库内容合法合规。</p>
+    </div>
   </div>
+  <span class="footer-watermark" aria-hidden="true">PaperDrill</span>
+</footer>
 
-  <h2>这是什么</h2>
-  <p>导入 Excel / Word / PDF 题库，实时判题、错题本、按题型练习、自定义蓝图生成试卷做真实模拟考试，进度自动保留；可按题库删减不想练的题目，并在最近使用的题库之间快速切换。</p>
-
-  <h2>功能一览</h2>
-  <div class="grid">
-    <div class="card"><h3>三种题型</h3><p>单选 / 多选 / 判断，统一渲染与判题</p></div>
-    <div class="card"><h3>多格式题库</h3><p>Excel、CSV、TXT、JSON、Word（表格型 / 段落文本型）、PDF（文本型）</p></div>
-    <div class="card"><h3>实时判题</h3><p>单选与判断点选即判，多选提交判；显示正确答案与解析</p></div>
-    <div class="card"><h3>练习模式</h3><p>顺序 / 随机 / 错题重练 / 只练未做，可叠加按题型练习</p></div>
-    <div class="card"><h3>题目导览</h3><p>5 列题号方格，点击跳题；答对绿、答错红、未答灰，当前题高亮，题多时内部滚动；点「重新开始本轮」后导览、「本范围进度」与「答对 / 答错 / 错题」胶囊一起恢复未答 / 归零</p></div>
-    <div class="card"><h3>自定义组卷</h3><p>题量与题型占比任意配置，一轮覆盖全部题目，末卷自动补题</p></div>
-    <div class="card"><h3>真实模拟考试</h3><p>作答期不提示对错，交卷一次性评分：总分、正确率、各题型明细、逐题明细</p></div>
-    <div class="card"><h3>进度自动保留</h3><p>题目指纹定位，题库增删或改名自动继承进度；关闭再打开仍停在上次那道题</p></div>
-    <div class="card"><h3>按模式记忆位置</h3><p>练习模式与范围分别记忆位置，切走再切回来仍停在各自上次的题</p></div>
-    <div class="card"><h3>题库删减与选择</h3><p>排除不想练的题目（不改题库文件，可随时恢复）；最近使用的题库一键切换</p></div>
-    <div class="card"><h3>快捷键</h3><p>1~8 选答案、Enter 提交/下一题、← → 翻题、F9 交卷；页面底部常驻提示条</p></div>
-    <div class="card"><h3>桌面体验</h3><p>深浅主题、高 DPI、窗口/任务栏图标、无闪窗重绘；随包提供用户级安装脚本（装到 %LOCALAPPDATA%，避免“桌面位置”被应用控制策略拦截）</p></div>
-  </div>
-
-  <h2>界面预览</h2>
-  <p class="tag">练习页：题卡内作答按钮、右侧题目导览、底部快捷键长条。</p>
-  <img class="shot" src="screenshots/11-practice-navigator.png" alt="练习页截图">
-  <p class="tag">v1.3.5：点「重新开始本轮」后，题目导览的绿/红格恢复未答（进度环 / 已练题数 / 错题本不变）。</p>
-  <table>
-    <tr><th>重新开始前</th><th>重新开始后</th></tr>
-    <tr>
-      <td><img class="shot" src="screenshots/16-nav-before-restart.png" alt="重新开始本轮前"></td>
-      <td><img class="shot" src="screenshots/16-nav-after-restart.png" alt="重新开始本轮后"></td>
-    </tr>
-  </table>
-  <p class="tag">v1.3.6：「本范围进度」卡改为与本轮导览同一口径——重新开始后立刻回到 0 / N，再随本轮作答累加；
-    顶部「已练 / 正确率」、错题本与题库资料页仍是历史累计。</p>
-  <table>
-    <tr><th>重新开始前（4 / 52 题）</th><th>重新开始后（0 / 52 题，标题加「（本轮）」）</th></tr>
-    <tr>
-      <td><img class="shot" src="screenshots/19-round-scope-before.png" alt="重新开始本轮前：本范围进度 4 / 52"></td>
-      <td><img class="shot" src="screenshots/19-round-scope-after.png" alt="重新开始本轮后：本范围进度 0 / 52"></td>
-    </tr>
-  </table>
-  <p class="tag">v1.3.7：卡片里的「答对 / 答错 / 错题」三个统计胶囊也改为同一口径——重新开始后立刻变成
-    <code>0 / 0 / 0</code>，本轮每答一题再累加，「错题」只算本轮作答过且仍在错题本中的题；
-    错题本与顶部「已练 / 正确率」仍是历史累计。</p>
-  <p class="tag">v1.3.9：Excel 多工作表题库全部导入——同一工作簿里按题型分成多张工作表时自动合并
-    （如单选 240 + 多选 120 + 判断 240 = 600 题），不再只读第一张表；同题型拆表题号连续唯一，
-    坏行提示写明所属工作表。详见
-    <a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/22-多工作表Excel题库合并导入.md">文档 22</a>。</p>
-  <p class="tag">v1.3.8：Word 题库导入不再丢题——判断题答案写成 <code>A（正确）</code> /
-    <code>B（错误）</code> 时按括号里的文字判定；选择题答案含没有对应选项的字母时只忽略该字母并给出
-    「已自动修正」提示（如 <code>ACDE</code> 只有 A–D 四个选项时按 <code>ACD</code> 收录），
-    有效答案字母一个不剩时仍按坏行报错。详见
-    <a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/21-Word导入判断题答案与超范围答案字母.md">文档 21</a>。</p>
-
-  <h2>题库格式</h2>
-  <table>
-    <tr><th>格式</th><th>说明</th></tr>
-    <tr><td>Excel / CSV / TXT</td><td>列头 <code>题型 | 题目标题 | 选项A…选项H | 解析 | 答案</code>；
-        列名可用同义词、列顺序不限、首行可以是标题、列头可写在前 20 行内</td></tr>
-    <tr><td>Excel（单列选项版式）</td><td>题库模板导出常见：
-        <code>序号 | 题型 | 试题正文 | 试题选项 | 试题答案</code>，选项写在一列里以 <code>;</code> 分隔，
-        字母可写可不写（<code>A、F15;B、F25</code>、<code>A绑扎连接;B焊接</code>、<code>正确;错误</code>）</td></tr>
-    <tr><td>Word（.docx）</td><td><b>表格型</b>（列头同上）或<b>段落文本型</b>（题干、选项、答案分行；
-        答案可写在题干括号里，如 <code>（C）</code>、<code>（  BCE ）</code>、<code>（√）</code>）</td></tr>
-    <tr><td>PDF</td><td>读取文本层（扫描件不支持）：先按段落解析，再用「多空格分列」兜底</td></tr>
-    <tr><td>JSON</td><td>中文键（<code>题型</code>/<code>题目标题</code>/<code>选项A</code>…）
-        或英文键（<code>type</code>/<code>stem</code>/<code>optionA</code>…）均可</td></tr>
-  </table>
-  <p class="tag">无法解析的行不会进入题库，但会给出「行号 + 原因 + 题干片段」。示例题库由
-    <a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/tools/make_samples.py">tools/make_samples.py</a>
-    生成（合成内容，不含任何真实单位数据）。</p>
-
-  <h2>快速开始</h2>
-  <p><b>直接用</b>：从 <a href="https://github.com/Bare-foot-Immortal/paper-drill/releases/latest">Releases</a> 下载
-     <code>PaperDrill.exe</code>，双击运行 → 导入题库 → 开始使用（无需安装 Python）。</p>
-  <pre># 从源码运行
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-python tools/make_samples.py            # 生成合成示例题库
-set PYTHONPATH=src
-python -m paperdrill --bank samples\示例题库.xlsx</pre>
-
-  <h2>测试与构建</h2>
-  <pre>pip install -r requirements-dev.txt
-python tools/make_samples.py
-python tools/make_icon.py
-set QT_QPA_PLATFORM=offscreen
-python -m unittest discover -s tests   # 或 pytest -q
-ruff check src tools tests             # 代码检查
-
-# 打包单文件 exe（含 Qt 运行时与图标）
-powershell -ExecutionPolicy Bypass -File build_exe.ps1
-# 另出文件夹版（启动更快）：追加 -Portable</pre>
-  <p class="tag">CI 在每次推送时运行完整测试、Qt 无头自检（<code>--qt-selftest</code>）与打包烟测；
-    打 <code>v*</code> 标签自动发布 Release。</p>
-
-  <h2>文档</h2>
-  <ul>
-    <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/01-需求规格说明书.md">需求规格说明书</a></li>
-    <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/02-概要设计说明书.md">概要设计说明书</a></li>
-    <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/03-测试报告.md">测试报告</a></li>
-    <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/04-快捷键缺陷分析与修复.md">缺陷分析：Enter 快捷键失效</a></li>
-    <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/05-重做已作答题目缺陷分析与修复.md">缺陷分析：重做已作答题目被锁定</a></li>
-    <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/06-Word与PDF题库导入说明.md">Word / PDF 题库导入说明</a></li>
-    <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/07-进度延续与题库删减选择.md">进度延续与题库删减选择</a></li>
-    <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/08-界面现代化改造需求规格.md">界面现代化改造需求规格</a></li>
-    <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/09-Qt界面概要设计.md">Qt 界面概要设计</a></li>
-    <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/10-Qt界面测试报告.md">Qt 界面测试报告</a></li>
-    <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/11-练习位置记忆与练习页布局改造.md">练习位置记忆与练习页布局改造</a></li>
-    <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/12-应用图标与版本号修复.md">应用图标与版本号修复</a></li>
-    <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/13-缺陷修复记录.md">2026-10 全量缺陷修复记录</a></li>
-    <li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/14-启动性能优化.md">启动性能优化（v1.3.3）</a></li>
-<li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/15-选项裁切修复.md">缺陷分析：长选项被裁切（v1.3.4）</a></li>
-<li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/16-题目导览重新开始本轮恢复未答.md">缺陷分析：重新开始本轮后题目导览恢复未答（v1.3.5）</a></li>
-<li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/17-启动被安全软件拦截的排查与规避.md">运行环境：启动被安全软件拦截的排查与规避（v1.3.5）</a></li>
-<li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/18-Windows代码签名指南.md">Windows 代码签名指南（CA 证书 / 自签名 / 本机实测）</a></li>
-<li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/19-本范围进度按本轮刷新.md">缺陷分析：重新开始本轮后「本范围进度」按本轮刷新（v1.3.6）</a></li>
-<li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/20-重新开始本轮后统计胶囊按本轮清零.md">缺陷分析：重新开始本轮后「答对 / 答错 / 错题」胶囊按本轮清零（v1.3.7）</a></li>
-<li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/21-Word导入判断题答案与超范围答案字母.md">缺陷分析：Word 导入判断题答案与超范围答案字母（v1.3.8）</a></li>
-<li><a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/docs/22-多工作表Excel题库合并导入.md">缺陷分析：Excel 多工作表题库合并导入（v1.3.9）</a></li>
-  </ul>
-
-  <footer>
-    <div>许可：<a href="https://github.com/Bare-foot-Immortal/paper-drill/blob/main/LICENSE">MIT</a>
-      ｜ 仓库：<a href="https://github.com/Bare-foot-Immortal/paper-drill">Bare-foot-Immortal/paper-drill</a></div>
-    <div>软件按「现状」提供，不提供任何担保；请自行确保导入的题库内容合法合规。</div>
-  </footer>
-</div>
+<script src="assets/site.js" defer></script>
 </body>
 </html>
